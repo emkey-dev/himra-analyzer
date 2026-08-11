@@ -1,0 +1,29 @@
+{
+  "name": "himra-analyzer",
+  "version": "0.0.1",
+  "private": true,
+  "description": "HIMRA AI Music Analyzer — platform for analyzing Ivorian music (starting with HIMRA)",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev:infra": "docker compose up -d postgres redis minio minio-init",
+    "dev:infra:down": "docker compose down",
+    "dev:infra:logs": "docker compose logs -f postgres redis minio ai-service",
+    "dev:infra:ps": "docker compose ps",
+    "dev:ai": "docker compose up -d --build ai-service",
+    "dev:api": "pnpm --filter @himra/api dev",
+    "dev:web": "pnpm --filter @himra/web dev",
+    "dev": "pnpm dev:api & pnpm dev:web",
+    "lint": "pnpm --filter @himra/api lint || true",
+    "test": "pnpm --filter @himra/api test && pnpm --filter @himra/web test",
+    "build": "pnpm --filter @himra/types build && pnpm --filter @himra/api build && pnpm --filter @himra/web build",
+    "typecheck": "pnpm --filter @himra/types typecheck && pnpm --filter @himra/api typecheck && pnpm --filter @himra/web typecheck"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

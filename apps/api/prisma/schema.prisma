@@ -1,0 +1,377 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  EDITOR
+  ADMIN
+}
+
+enum RightsStatus {
+  USER_OWNED
+  LICENSED
+  AUTHORIZED
+  DEMO
+  UNKNOWN
+}
+
+enum AnalysisStatus {
+  QUEUED
+  PREPROCESSING
+  TRANSCRIBING
+  AUDIO_ANALYZING
+  LANGUAGE_ANALYZING
+  LYRICAL_ANALYZING
+  FLOW_ANALYZING
+  THEME_ANALYZING
+  FINALIZING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum NouchiDetectionKind {
+  DETECTED
+  POTENTIAL
+  UNKNOWN
+}
+
+enum ClaimKind {
+  FACT
+  INTERPRETATION
+  UNCERTAIN
+}
+
+enum FlowDensity {
+  LOW
+  MEDIUM
+  HIGH
+  BURST
+}
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  passwordHash  String
+  displayName   String?
+  role          UserRole       @default(USER)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+  tracks        Track[]        @relation("UploadedTracks")
+  analyses      Analysis[]     @relation("RequestedAnalyses")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model Artist {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  country   String?
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  albums    Album[]
+  tracks    Track[]
+
+  @@map("artists")
+}
+
+model Album {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  artistId    String   @db.Uuid
+  artist      Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  releaseYear Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tracks      Track[]
+
+  @@index([artistId])
+  @@map("albums")
+}
+
+model Track {
+  id              String       @id @default(uuid()) @db.Uuid
+  title           String
+  artistId        String       @db.Uuid
+  artist          Artist       @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  albumId         String?      @db.Uuid
+  album           Album?       @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  uploadedById    String       @db.Uuid
+  uploadedBy      User         @relation("UploadedTracks", fields: [uploadedById], references: [id], onDelete: Restrict)
+  rightsStatus    RightsStatus @default(UNKNOWN)
+  durationSeconds Float?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  audioFiles      AudioFile[]
+  analyses        Analysis[]
+
+  @@index([artistId])
+  @@index([uploadedById])
+  @@index([rightsStatus])
+  @@map("tracks")
+}
+
+model AudioFile {
+  id               String    @id @default(uuid()) @db.Uuid
+  trackId          String    @db.Uuid
+  track            Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  bucket           String
+  objectKey        String
+  originalFilename String
+  mimeType         String
+  extension        String
+  sizeBytes        Int
+  checksumSha256   String
+  durationSeconds  Float?
+  sampleRate       Int?
+  channels         Int?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  @@unique([bucket, objectKey])
+  @@index([trackId])
+  @@map("audio_files")
+}
+
+model Analysis {
+  id              String           @id @default(uuid()) @db.Uuid
+  trackId         String           @db.Uuid
+  track           Track            @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  requestedById   String           @db.Uuid
+  requestedBy     User             @relation("RequestedAnalyses", fields: [requestedById], references: [id], onDelete: Restrict)
+  status          AnalysisStatus   @default(QUEUED)
+  progress        Int              @default(0)
+  currentStep     String?
+  errorCode       String?
+  errorMessage    String?
+  pipelineVersion String           @default("v5-transcription-audio-nouchi-flow-insight")
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  jobs            AnalysisJob[]
+  transcript        Transcript?
+  audioFeature      AudioFeature?
+  languageSegments  LanguageSegment[]
+  flowFeature       FlowFeature?
+  insight           AIInsight?
+
+  @@index([trackId])
+  @@index([requestedById])
+  @@index([status])
+  @@map("analyses")
+}
+
+model AnalysisJob {
+  id         String    @id @default(uuid()) @db.Uuid
+  analysisId String    @db.Uuid
+  analysis   Analysis  @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  queueName  String    @default("analysis")
+  bullJobId  String?
+  step       String
+  status     String    @default("waiting")
+  attempts   Int       @default(0)
+  lastError  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([analysisId])
+  @@index([bullJobId])
+  @@map("analysis_jobs")
+}
+
+model Transcript {
+  id                   String              @id @default(uuid()) @db.Uuid
+  analysisId           String              @unique @db.Uuid
+  analysis             Analysis            @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  language             String?
+  languageProbability  Float?
+  fullText             String              @db.Text
+  model                String
+  durationSeconds      Float?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  segments             TranscriptSegment[]
+
+  @@map("transcripts")
+}
+
+model TranscriptSegment {
+  id                String            @id @default(uuid()) @db.Uuid
+  transcriptId      String            @db.Uuid
+  transcript        Transcript        @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+  index             Int
+  start             Float
+  end               Float
+  text              String
+  confidence        Float?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  languageSegments  LanguageSegment[]
+  flowSegments      FlowSegment[]
+
+  @@unique([transcriptId, index])
+  @@index([transcriptId])
+  @@map("transcript_segments")
+}
+
+model AudioFeature {
+  id                     String   @id @default(uuid()) @db.Uuid
+  analysisId             String   @unique @db.Uuid
+  analysis               Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  durationSeconds        Float?
+  sampleRate             Int?
+  bpm                    Float?
+  bpmConfidence          Float?
+  keyApproximate         String?
+  mode                   String?
+  meanRms                Float?
+  meanEnergy             Float?
+  energyTimeline         Json
+  peakStart              Float?
+  peakEnd                Float?
+  peakScore              Float?
+  spectralCentroidMean   Float?
+  spectralBandwidthMean  Float?
+  zeroCrossingRateMean   Float?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@map("audio_features")
+}
+
+model NouchiLexicon {
+  id          String              @id @default(uuid()) @db.Uuid
+  term        String
+  normalized  String
+  aliases     String[]            @default([])
+  glossFr     String?
+  glossEn     String?
+  category    String?
+  kind        NouchiDetectionKind @default(DETECTED)
+  notes       String?
+  active      Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  detections  LanguageSegment[]
+
+  @@unique([normalized])
+  @@index([active])
+  @@map("nouchi_lexicon")
+}
+
+model LanguageSegment {
+  id                   String              @id @default(uuid()) @db.Uuid
+  analysisId           String              @db.Uuid
+  analysis             Analysis            @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  transcriptSegmentId  String?             @db.Uuid
+  transcriptSegment    TranscriptSegment?  @relation(fields: [transcriptSegmentId], references: [id], onDelete: SetNull)
+  lexiconId            String?             @db.Uuid
+  lexicon              NouchiLexicon?      @relation(fields: [lexiconId], references: [id], onDelete: SetNull)
+  start                Float
+  end                  Float
+  surfaceForm          String
+  normalizedForm       String
+  kind                 NouchiDetectionKind
+  claimKind            ClaimKind           @default(FACT)
+  confidence           Float?
+  contextSnippet       String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([analysisId])
+  @@index([transcriptSegmentId])
+  @@index([lexiconId])
+  @@index([kind])
+  @@map("language_segments")
+}
+
+model FlowFeature {
+  id                   String        @id @default(uuid()) @db.Uuid
+  analysisId           String        @unique @db.Uuid
+  analysis             Analysis      @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  segmentCount         Int           @default(0)
+  meanWordsPerSecond   Float?
+  peakWordsPerSecond   Float?
+  meanSyllablesPerSecond Float?
+  peakSyllablesPerSecond Float?
+  meanPauseSeconds     Float?
+  densityDominant      FlowDensity?
+  claimKind            ClaimKind     @default(INTERPRETATION)
+  method               String        @default("heuristic-v1")
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  segments             FlowSegment[]
+
+  @@map("flow_features")
+}
+
+model FlowSegment {
+  id                     String             @id @default(uuid()) @db.Uuid
+  flowFeatureId          String             @db.Uuid
+  flowFeature            FlowFeature        @relation(fields: [flowFeatureId], references: [id], onDelete: Cascade)
+  analysisId             String             @db.Uuid
+  transcriptSegmentId    String?            @db.Uuid
+  transcriptSegment      TranscriptSegment? @relation(fields: [transcriptSegmentId], references: [id], onDelete: SetNull)
+  index                  Int
+  start                  Float
+  end                    Float
+  text                   String
+  wordCount              Int
+  estimatedSyllables     Int
+  wordsPerSecond         Float
+  syllablesPerSecond     Float
+  pauseBeforeSeconds     Float?
+  density                FlowDensity
+  claimKind              ClaimKind          @default(INTERPRETATION)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  @@unique([flowFeatureId, index])
+  @@index([analysisId])
+  @@index([transcriptSegmentId])
+  @@index([density])
+  @@map("flow_segments")
+}
+
+model AIInsight {
+  id            String    @id @default(uuid()) @db.Uuid
+  analysisId    String    @unique @db.Uuid
+  analysis      Analysis  @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  summary       String    @db.Text
+  claims        Json
+  model         String
+  provider      String    @default("template")
+  grounded      Boolean   @default(true)
+  claimKind     ClaimKind @default(INTERPRETATION)
+  promptVersion String    @default("insight-v1")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("ai_insights")
+}

@@ -1,0 +1,133 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { AppConfig } from '../config/configuration';
+
+export interface AiAudioObjectRequest {
+  analysis_id: string;
+  bucket: string;
+  object_key: string;
+  language?: string | null;
+}
+
+export interface AiTranscriptSegment {
+  index: number;
+  start: number;
+  end: number;
+  text: string;
+  confidence: number | null;
+}
+
+export interface AiTranscribeResponse {
+  analysis_id: string;
+  language: string | null;
+  language_probability: number | null;
+  full_text: string;
+  model: string;
+  duration_seconds: number | null;
+  sample_rate: number;
+  segments: AiTranscriptSegment[];
+}
+
+export interface AiEnergyPoint {
+  t: number;
+  energy: number;
+}
+
+export interface AiIntensityPeak {
+  start: number;
+  end: number;
+  score: number;
+}
+
+export interface AiAudioFeaturesResponse {
+  analysis_id: string;
+  duration_seconds: number;
+  sample_rate: number;
+  bpm: number | null;
+  bpm_confidence: number | null;
+  key_approximate: string | null;
+  mode: string | null;
+  mean_rms: number;
+  mean_energy: number;
+  energy_timeline: AiEnergyPoint[];
+  peak: AiIntensityPeak | null;
+  spectral_centroid_mean: number | null;
+  spectral_bandwidth_mean: number | null;
+  zero_crossing_rate_mean: number | null;
+  notes: string[];
+}
+
+@Injectable()
+export class AiClientService {
+  private readonly logger = new Logger(AiClientService.name);
+
+  constructor(private readonly config: ConfigService<AppConfig, true>) {}
+
+  async transcribe(
+    payload: AiAudioObjectRequest,
+  ): Promise<AiTranscribeResponse> {
+    return this.postJson<AiTranscribeResponse>(
+      '/internal/v1/transcribe',
+      payload,
+      `Calling AI transcribe for analysis ${payload.analysis_id}`,
+    );
+  }
+
+  async extractAudioFeatures(
+    payload: AiAudioObjectRequest,
+  ): Promise<AiAudioFeaturesResponse> {
+    return this.postJson<AiAudioFeaturesResponse>(
+      '/internal/v1/audio-features',
+      {
+        analysis_id: payload.analysis_id,
+        bucket: payload.bucket,
+        object_key: payload.object_key,
+      },
+      `Calling AI audio-features for analysis ${payload.analysis_id}`,
+    );
+  }
+
+  async health(): Promise<boolean> {
+    const ai = this.config.get('ai', { infer: true });
+    try {
+      const response = await fetch(`${ai.baseUrl.replace(/\/$/, '')}/health`);
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  private async postJson<T>(
+    path: string,
+    payload: unknown,
+    logMessage: string,
+  ): Promise<T> {
+    const ai = this.config.get('ai', { infer: true });
+    const url = `${ai.baseUrl.replace(/\/$/, '')}${path}`;
+    this.logger.log(logMessage);
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Internal-Token': ai.internalToken,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      let detail = `AI service error (${response.status})`;
+      try {
+        const body = (await response.json()) as { detail?: string };
+        if (typeof body.detail === 'string') {
+          detail = body.detail;
+        }
+      } catch {
+        // ignore
+      }
+      throw new Error(detail);
+    }
+
+    return (await response.json()) as T;
+  }
+}

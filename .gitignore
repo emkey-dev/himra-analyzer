@@ -1,0 +1,74 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+.next/
+out/
+
+# Env & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Docker / local data
+data/
+.minio/
+postgres-data/
+redis-data/
+
+# ML artifacts
+*.pt
+*.onnx
+models/
+.cache/
+huggingface/
+
+# Test / temp
+tmp/
+temp/
+*.wav
+!tests/fixtures/**/*.wav
+
+# Prisma
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
+# Misc
+.DS_Store
+*.pem
+*.key
+credentials.json

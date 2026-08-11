@@ -1,0 +1,254 @@
+export type RightsStatus =
+  | 'USER_OWNED'
+  | 'LICENSED'
+  | 'AUTHORIZED'
+  | 'DEMO'
+  | 'UNKNOWN';
+
+export type AnalysisStatus =
+  | 'QUEUED'
+  | 'PREPROCESSING'
+  | 'TRANSCRIBING'
+  | 'AUDIO_ANALYZING'
+  | 'LANGUAGE_ANALYZING'
+  | 'LYRICAL_ANALYZING'
+  | 'FLOW_ANALYZING'
+  | 'THEME_ANALYZING'
+  | 'FINALIZING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED';
+
+export interface PublicUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  role: 'USER' | 'EDITOR' | 'ADMIN';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: 'Bearer';
+  expiresIn: string;
+}
+
+export interface AuthResponse {
+  user: PublicUser;
+  tokens: AuthTokens;
+}
+
+export interface Artist {
+  id: string;
+  name: string;
+  slug: string;
+  country: string | null;
+  bio: string | null;
+}
+
+export interface AudioFileSummary {
+  id: string;
+  originalFilename: string;
+  mimeType: string;
+  extension: string;
+  sizeBytes: number;
+  durationSeconds: number | null;
+}
+
+export interface TrackSummary {
+  id: string;
+  title: string;
+  rightsStatus: RightsStatus;
+  durationSeconds: number | null;
+  createdAt: string;
+  artist: Artist;
+  audioFiles: AudioFileSummary[];
+  playbackUrl?: string | null;
+}
+
+export interface AnalysisStatusPayload {
+  id: string;
+  status: AnalysisStatus;
+  progress: number;
+  currentStep: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+export interface TranscriptSegment {
+  id: string;
+  index: number;
+  start: number;
+  end: number;
+  text: string;
+  confidence: number | null;
+}
+
+export interface TranscriptPayload {
+  id: string;
+  analysisId: string;
+  language: string | null;
+  languageProbability: number | null;
+  fullText: string;
+  model: string;
+  durationSeconds: number | null;
+  segments: TranscriptSegment[];
+}
+
+export interface EnergyPoint {
+  t: number;
+  energy: number;
+}
+
+export interface AudioFeaturesPayload {
+  id: string;
+  analysisId: string;
+  durationSeconds: number | null;
+  sampleRate: number | null;
+  bpm: number | null;
+  bpmConfidence: number | null;
+  keyApproximate: string | null;
+  mode: string | null;
+  meanRms: number | null;
+  meanEnergy: number | null;
+  energyTimeline: EnergyPoint[];
+  peakStart: number | null;
+  peakEnd: number | null;
+  peakScore: number | null;
+  spectralCentroidMean: number | null;
+  spectralBandwidthMean: number | null;
+  zeroCrossingRateMean: number | null;
+}
+
+export type ClaimKind = "FACT" | "INTERPRETATION" | "UNCERTAIN";
+
+export type NouchiDetectionKind = "DETECTED" | "POTENTIAL" | "UNKNOWN";
+
+export interface NouchiLexiconRef {
+  id: string;
+  term: string;
+  glossFr: string | null;
+  glossEn: string | null;
+  category: string | null;
+}
+
+export interface NouchiDetection {
+  id: string;
+  analysisId: string;
+  transcriptSegmentId: string | null;
+  start: number;
+  end: number;
+  surfaceForm: string;
+  normalizedForm: string;
+  kind: NouchiDetectionKind;
+  claimKind: ClaimKind;
+  confidence: number | null;
+  contextSnippet: string | null;
+  lexicon: NouchiLexiconRef | null;
+}
+
+export interface NouchiSummary {
+  analysisId: string;
+  total: number;
+  uniqueTerms: number;
+  byKind: Record<NouchiDetectionKind, number>;
+  detections: NouchiDetection[];
+}
+
+export type FlowDensity = 'LOW' | 'MEDIUM' | 'HIGH' | 'BURST';
+
+export interface FlowSegmentPayload {
+  id: string;
+  index: number;
+  start: number;
+  end: number;
+  text: string;
+  wordCount: number;
+  estimatedSyllables: number;
+  wordsPerSecond: number;
+  syllablesPerSecond: number;
+  pauseBeforeSeconds: number | null;
+  density: FlowDensity;
+  claimKind: ClaimKind;
+  transcriptSegmentId: string | null;
+}
+
+export interface FlowPayload {
+  id: string;
+  analysisId: string;
+  segmentCount: number;
+  meanWordsPerSecond: number | null;
+  peakWordsPerSecond: number | null;
+  meanSyllablesPerSecond: number | null;
+  peakSyllablesPerSecond: number | null;
+  meanPauseSeconds: number | null;
+  densityDominant: FlowDensity | null;
+  claimKind: ClaimKind;
+  method: string;
+  segments: FlowSegmentPayload[];
+}
+
+export interface InsightClaim {
+  text: string;
+  kind: ClaimKind;
+  evidence?: string;
+}
+
+export interface InsightPayload {
+  id: string;
+  analysisId: string;
+  summary: string;
+  claims: InsightClaim[];
+  model: string;
+  provider: string;
+  grounded: boolean;
+  claimKind: ClaimKind;
+  promptVersion: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NouchiLexiconKind = NouchiDetectionKind;
+
+export interface NouchiLexiconEntry {
+  id: string;
+  term: string;
+  normalized: string;
+  aliases: string[];
+  glossFr: string | null;
+  glossEn: string | null;
+  category: string | null;
+  kind: NouchiLexiconKind;
+  notes: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnalysisSummary {
+  id: string;
+  status: AnalysisStatus;
+  progress: number;
+  currentStep: string | null;
+  track: {
+    id: string;
+    title: string;
+    artist: Artist;
+  };
+  createdAt: string;
+}
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = 'ApiError';
+  }
+}

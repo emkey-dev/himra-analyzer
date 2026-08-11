@@ -1,0 +1,9 @@
+{
+  "name": "@himra/config",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared tooling configs (ESLint / Prettier / TS base) — expanded in Phase 1",
+  "files": [
+    "tsconfig.base.json"
+  ]
+}

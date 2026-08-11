@@ -1,0 +1,9 @@
+[
+  {
+    "AllowedOrigin": ["http://localhost:5173", "http://127.0.0.1:5173", "*"],
+    "AllowedMethod": ["GET", "HEAD"],
+    "AllowedHeader": ["*"],
+    "ExposeHeader": ["ETag", "Content-Length", "Content-Type", "Accept-Ranges", "Content-Range"],
+    "MaxAgeSeconds": 3600
+  }
+]

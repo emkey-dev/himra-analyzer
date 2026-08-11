@@ -1,0 +1,9 @@
+{
+  "name": "@himra/ui",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared UI package — deferred until a second consumer exists",
+  "scripts": {
+    "build": "echo \"@himra/ui deferred\""
+  }
+}

@@ -1,0 +1,13 @@
+# Architecture Decision Records
+
+Record significant decisions here as `NNNN-title.md`.
+
+## Index
+
+| ADR | Title | Status |
+|-----|-------|--------|
+| 0001 | Monorepo with pnpm workspaces | Accepted |
+| 0002 | NestJS for API orchestration | Accepted |
+| 0003 | MinIO locally, S3 in production | Accepted |
+| 0004 | BullMQ + Redis for async analysis | Accepted |
+| 0005 | faster-whisper for ASR (Phase 3) | Accepted |

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+env:
+  DATABASE_URL: postgresql://himra:himra@localhost:5432/himra
+  REDIS_URL: redis://localhost:6379
+  JWT_SECRET: ci_jwt_secret_must_be_at_least_32_chars_long
+  APP_URL: http://localhost:5173
+  API_URL: http://localhost:3000
+  INTERNAL_SERVICE_TOKEN: ci_internal_service_token_32chars
+  AI_SERVICE_URL: http://localhost:8000
+  S3_ENDPOINT: http://localhost:9010
+  S3_PUBLIC_ENDPOINT: http://localhost:9010
+  S3_REGION: us-east-1
+  S3_ACCESS_KEY: himra_minio_access
+  S3_SECRET_KEY: himra_minio_secret_change_me
+  S3_BUCKET: himra-audio
+  S3_FORCE_PATH_STYLE: "true"
+  MAX_UPLOAD_BYTES: "52428800"
+  MAX_AUDIO_DURATION_SECONDS: "600"
+
+jobs:
+  sanity:
+    name: Lint typecheck test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck shared types
+        run: pnpm --filter @himra/types typecheck
+
+      - name: Generate Prisma client
+        run: pnpm --filter @himra/api prisma:generate
+
+      - name: Typecheck API
+        run: pnpm --filter @himra/api typecheck
+
+      - name: Unit tests (API)
+        run: pnpm --filter @himra/api test
+
+      - name: Typecheck web
+        run: pnpm --filter @himra/web typecheck
+
+      - name: Unit tests (web)
+        run: pnpm --filter @himra/web test
+
+      - name: Validate compose file
+        run: docker compose config --quiet

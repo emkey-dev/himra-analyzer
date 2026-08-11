@@ -1,0 +1,4 @@
+# Canonical AI service image definition lives in apps/ai-service/Dockerfile.
+# Kept here for infrastructure layout consistency.
+FROM python:3.12-slim-bookworm
+# See apps/ai-service/Dockerfile

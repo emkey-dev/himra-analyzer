@@ -1,0 +1,6 @@
+# Editor defaults (optional). Team can extend later.
+{
+  "editor.formatOnSave": true,
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "files.eol": "\n"
+}
