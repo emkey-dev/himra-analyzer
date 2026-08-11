@@ -24,6 +24,9 @@ export interface PublicUser {
   email: string;
   displayName: string | null;
   role: 'USER' | 'EDITOR' | 'ADMIN';
+  onboardingCompletedAt: string | null;
+  onboardingIntent: string | null;
+  onboardingFocus: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -66,6 +69,49 @@ export interface TrackSummary {
   artist: Artist;
   audioFiles: AudioFileSummary[];
   playbackUrl?: string | null;
+  /** Analyse catalogue déjà disponible pour cet audio (pas besoin de relancer) */
+  existingAnalysisId?: string | null;
+}
+
+export interface CatalogEntry {
+  id: string;
+  status: AnalysisStatus;
+  progress: number;
+  completedAt: string | null;
+  track: {
+    id: string;
+    title: string;
+    durationSeconds: number | null;
+    rightsStatus: RightsStatus;
+    artist: Pick<Artist, 'id' | 'name' | 'slug'>;
+  };
+}
+
+export interface PublicAnalysisPreview {
+  id: string;
+  status: AnalysisStatus;
+  progress: number;
+  completedAt: string | null;
+  track: {
+    id: string;
+    title: string;
+    durationSeconds: number | null;
+    rightsStatus: RightsStatus;
+    artist: Pick<Artist, 'id' | 'name' | 'slug'>;
+  };
+  teaser: {
+    bpm: number | null;
+    bpmConfidence: number | null;
+    meanEnergy: number | null;
+    keyApproximate: string | null;
+    mode: string | null;
+    durationSeconds: number | null;
+    peakStart: number | null;
+    peakEnd: number | null;
+    peakScore: number | null;
+  } | null;
+  lockedSections: string[];
+  loginRequiredMessage: string;
 }
 
 export interface AnalysisStatusPayload {
@@ -105,6 +151,18 @@ export interface EnergyPoint {
   energy: number;
 }
 
+export interface EngagementKpis {
+  energy: number;
+  tonus: number;
+  appeal: number;
+  replayability: number;
+  popularity: number;
+  version: string;
+  claimKind: 'INTERPRETATION';
+  source?: 'heuristic' | 'heuristic+llm';
+  rationale?: string | null;
+}
+
 export interface AudioFeaturesPayload {
   id: string;
   analysisId: string;
@@ -123,6 +181,7 @@ export interface AudioFeaturesPayload {
   spectralCentroidMean: number | null;
   spectralBandwidthMean: number | null;
   zeroCrossingRateMean: number | null;
+  engagementKpis?: EngagementKpis | null;
 }
 
 export type ClaimKind = "FACT" | "INTERPRETATION" | "UNCERTAIN";
@@ -273,6 +332,34 @@ export interface ChatAskResponse {
   assistantMessage: ChatMessage;
 }
 
+export interface AdminDashboardMetrics {
+  generatedAt: string;
+  kpis: {
+    usersTotal: number;
+    usersNew7d: number;
+    tracksTotal: number;
+    analysesTotal: number;
+    analysesCompleted: number;
+    analysesFailed: number;
+    analysesActive: number;
+    analysesCompleted24h: number;
+    analysesCompleted7d: number;
+    completionRate: number;
+    nouchiTerms: number;
+    nouchiDetections: number;
+  };
+  byStatus: Record<string, number>;
+  recentAnalyses: Array<{
+    id: string;
+    status: string;
+    progress: number;
+    trackTitle: string;
+    requestedBy: string;
+    createdAt: string;
+    completedAt: string | null;
+  }>;
+}
+
 export type NouchiLexiconKind = NouchiDetectionKind;
 
 export interface NouchiLexiconEntry {
@@ -301,6 +388,37 @@ export interface AnalysisSummary {
     artist: Artist;
   };
   createdAt: string;
+  reused?: boolean;
+  message?: string | null;
+}
+
+export interface UploadTrackResponse {
+  duplicate: boolean;
+  matchType: 'checksum' | 'fingerprint' | null;
+  track: TrackSummary;
+  analysis: {
+    id: string;
+    status: AnalysisStatus;
+    progress: number;
+  } | null;
+  message: string;
+}
+
+export interface TranscriptCorrection {
+  id: string;
+  analysisId: string;
+  trackId: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  originalFullText: string;
+  proposedFullText: string;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  reviewedBy?: {
+    id: string;
+    email: string;
+    displayName: string | null;
+  } | null;
 }
 
 export class ApiError extends Error {

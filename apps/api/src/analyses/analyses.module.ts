@@ -9,6 +9,8 @@ import { TracksModule } from '../tracks/tracks.module';
 import { AnalysesController } from './analyses.controller';
 import { AnalysesService } from './analyses.service';
 import { AnalysisProcessor } from './analysis.processor';
+import { EngagementService } from './engagement.service';
+import { LyricsEnrichmentService } from './lyrics-enrichment.service';
 
 @Module({
   imports: [
@@ -21,7 +23,12 @@ import { AnalysisProcessor } from './analysis.processor';
     ChatModule,
   ],
   controllers: [AnalysesController],
-  providers: [AnalysesService, AnalysisProcessor],
-  exports: [AnalysesService],
+  providers: [
+    AnalysesService,
+    AnalysisProcessor,
+    EngagementService,
+    LyricsEnrichmentService,
+  ],
+  exports: [AnalysesService, EngagementService],
 })
 export class AnalysesModule {}

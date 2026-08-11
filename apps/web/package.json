@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "React frontend for HIMRA AI Music Analyzer",
+  "description": "React frontend for Analyse Mon Son",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -2,7 +2,7 @@
   "name": "@himra/api",
   "version": "0.0.1",
   "private": true,
-  "description": "NestJS API + BullMQ workers for HIMRA AI Music Analyzer",
+  "description": "NestJS API + BullMQ workers for Analyse Mon Son",
   "license": "UNLICENSED",
   "scripts": {
     "dev": "dotenv -e ../../.env -- nest start --watch",

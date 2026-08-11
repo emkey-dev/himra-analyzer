@@ -10,9 +10,11 @@ import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import {
+  completeOnboardingSchema,
   loginSchema,
   refreshSchema,
   registerSchema,
+  type CompleteOnboardingDto,
   type LoginDto,
   type RefreshDto,
   type RegisterDto,
@@ -66,5 +68,19 @@ export class AuthController {
   @ApiOkResponse({ description: 'Current user profile' })
   me(@CurrentUser() user: JwtPayload) {
     return this.authService.me(user.sub);
+  }
+
+  @Post('onboarding/complete')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Complete first-run SaaS onboarding' })
+  @ApiOkResponse({ description: 'Updated user profile' })
+  completeOnboarding(
+    @CurrentUser() user: JwtPayload,
+    @Body(new ZodValidationPipe(completeOnboardingSchema))
+    body: CompleteOnboardingDto,
+  ) {
+    return this.authService.completeOnboarding(user.sub, body);
   }
 }

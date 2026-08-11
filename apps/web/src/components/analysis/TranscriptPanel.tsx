@@ -46,11 +46,10 @@ function highlightText(
       <mark
         key={index}
         title={part.hit.title}
-        className={`rounded px-0.5 ${
-          isDetected
-            ? 'bg-[color:var(--color-ember)]/35 text-white'
-            : 'bg-amber-500/25 text-white'
-        }`}
+        className={`rounded px-0.5 ${isDetected
+          ? 'bg-[color:var(--color-ember)]/35 text-white'
+          : 'bg-amber-500/25 text-white'
+          }`}
       >
         {part.text}
       </mark>
@@ -66,6 +65,7 @@ export function TranscriptPanel({
   onSeek,
   nouchiHits = [],
 }: TranscriptPanelProps) {
+  const listRef = useRef<HTMLUListElement | null>(null);
   const activeRef = useRef<HTMLLIElement | null>(null);
 
   const hitsBySegment = useMemo(() => {
@@ -84,12 +84,23 @@ export function TranscriptPanel({
   );
 
   useEffect(() => {
-    if (activeRef.current) {
-      activeRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      });
+    const list = listRef.current;
+    const active = activeRef.current;
+    if (!list || !active || activeIndex < 0) return;
+
+    // Scroll only inside the lyrics list — never the page (scrollIntoView would).
+    const listRect = list.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const padding = 12;
+    if (
+      activeRect.top >= listRect.top + padding &&
+      activeRect.bottom <= listRect.bottom - padding
+    ) {
+      return;
     }
+    const offset =
+      active.offsetTop - list.clientHeight / 2 + active.clientHeight / 2;
+    list.scrollTo({ top: Math.max(0, offset), behavior: 'smooth' });
   }, [activeIndex]);
 
   return (
@@ -97,20 +108,23 @@ export function TranscriptPanel({
       <div>
         <h2 className="font-display text-3xl tracking-wide">Paroles synchronisées</h2>
         <p className="mt-1 text-sm text-[color:var(--color-fog)]">
-          Lignes alignées sur le temps · clique pour seek · Langue:{' '}
-          {language ?? 'unknown'} · Model: {model ?? '—'}
+          Lignes alignées sur le temps · cliquez pour seek · Langue:{' '}
+          {language ?? 'inconnue'} · Modèle: {model ?? '—'}
           {nouchiHits.length > 0
-            ? ` · Nouchi hits: ${nouchiHits.length}`
+            ? ` · Nouchi : ${nouchiHits.length}`
             : null}
         </p>
       </div>
 
       {segments.length === 0 ? (
         <p className="text-[color:var(--color-fog)]">
-          No speech segments detected. This is expected for non-vocal DEMO tones.
+          Aucun segment vocal détecté.
         </p>
       ) : (
-        <ul className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
+        <ul
+          ref={listRef}
+          className="max-h-[46rem] space-y-2 overflow-y-auto pr-1"
+        >
           {segments.map((segment, index) => {
             const active = index === activeIndex;
             const segmentHits = hitsBySegment.get(segment.id) ?? [];
@@ -150,11 +164,10 @@ export function TranscriptPanel({
                 <button
                   type="button"
                   onClick={() => onSeek(segment.start)}
-                  className={`w-full rounded-xl border px-3 py-2 text-left transition ${
-                    active
-                      ? 'border-[color:var(--color-bordeaux-bright)] bg-[color:var(--color-bordeaux)]/25'
-                      : 'border-[color:var(--color-line)] hover:border-[color:var(--color-bordeaux)]/60'
-                  }`}
+                  className={`w-full rounded-xl border px-3 py-2 text-left transition ${active
+                    ? 'border-[color:var(--color-bordeaux-bright)] bg-[color:var(--color-bordeaux)]/25'
+                    : 'border-[color:var(--color-line)] hover:border-[color:var(--color-bordeaux)]/60'
+                    }`}
                 >
                   <p className="text-xs text-[color:var(--color-fog)]">
                     {formatTime(segment.start)} → {formatTime(segment.end)}

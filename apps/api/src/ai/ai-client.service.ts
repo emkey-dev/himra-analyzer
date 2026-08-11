@@ -39,6 +39,16 @@ export interface AiIntensityPeak {
   score: number;
 }
 
+export interface AiEngagementKpis {
+  energy: number;
+  tonus: number;
+  appeal: number;
+  replayability: number;
+  popularity?: number;
+  version?: string;
+  claim_kind?: string;
+}
+
 export interface AiAudioFeaturesResponse {
   analysis_id: string;
   duration_seconds: number;
@@ -54,6 +64,7 @@ export interface AiAudioFeaturesResponse {
   spectral_centroid_mean: number | null;
   spectral_bandwidth_mean: number | null;
   zero_crossing_rate_mean: number | null;
+  engagement?: AiEngagementKpis | null;
   notes: string[];
 }
 
@@ -95,6 +106,74 @@ export class AiClientService {
     } catch {
       return false;
     }
+  }
+
+  async fingerprintBuffer(
+    buffer: Buffer,
+    filename: string,
+  ): Promise<{
+    duration: number;
+    fingerprint: string;
+    fingerprint_raw: number[];
+  }> {
+    const ai = this.config.get('ai', { infer: true });
+    const url = `${ai.baseUrl.replace(/\/$/, '')}/internal/v1/fingerprint`;
+    this.logger.log(`Calling AI fingerprint for ${filename}`);
+
+    const form = new FormData();
+    const bytes = new Uint8Array(buffer);
+    form.append('file', new Blob([bytes], { type: 'application/octet-stream' }), filename);
+    form.append('length_seconds', '120');
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-Internal-Token': ai.internalToken,
+      },
+      body: form,
+    });
+
+    if (!response.ok) {
+      let detail = `AI fingerprint error (${response.status})`;
+      try {
+        const body = (await response.json()) as { detail?: string };
+        if (typeof body.detail === 'string') {
+          detail = body.detail;
+        }
+      } catch {
+        // ignore
+      }
+      throw new Error(detail);
+    }
+
+    return (await response.json()) as {
+      duration: number;
+      fingerprint: string;
+      fingerprint_raw: number[];
+    };
+  }
+
+  async compareFingerprints(input: {
+    durationA: number;
+    fingerprintA: string;
+    fingerprintRawA: string;
+    durationB: number;
+    fingerprintB: string;
+    fingerprintRawB: string;
+  }): Promise<{ matched: boolean; score: number }> {
+    return this.postJson<{ matched: boolean; score: number }>(
+      '/internal/v1/fingerprint/compare',
+      {
+        duration_a: input.durationA,
+        fingerprint_a: input.fingerprintA,
+        fingerprint_raw_a: input.fingerprintRawA,
+        duration_b: input.durationB,
+        fingerprint_b: input.fingerprintB,
+        fingerprint_raw_b: input.fingerprintRawB,
+        threshold: 0.55,
+      },
+      'Comparing audio fingerprints',
+    );
   }
 
   private async postJson<T>(

@@ -2,8 +2,8 @@
 
 Plateforme web d’analyse musicale orientée rap ivoirien (focus expérimental : **HIMRA**).
 
-> Phase actuelle : **16 — Structure musicale**.  
-> Phases 0–15 livrées (produit local → Ask AI / rétention / Terraform).
+> Phase actuelle : **17 — Fondation SaaS (onboarding + dual surfaces + KPI)**.  
+> Phases 0–16 livrées (analyse musicale → structure / paroles).
 
 ## Architecture (aperçu)
 
@@ -96,7 +96,8 @@ scripts/
 | **14** | Audio retention + Secrets Manager stub + TF CI ✅ |
 | **15** | Ask HIMRA AI (grounded chat) ✅ |
 | **16** | Musical structure (intro/verse/hook…) ✅ |
-| 17+ | Live account apply (manual, owned) / rhymes |
+| **17** | SaaS foundation (onboarding, user/admin, KPI) ✅ |
+| 18+ | Billing / workspaces / split admin app |
 
 ## Développement local
 
@@ -149,7 +150,8 @@ Observability / hardening: [`docs/observability.md`](docs/observability.md)
 AWS apply checklist: [`docs/aws-apply-runbook.md`](docs/aws-apply-runbook.md)  
 Ask HIMRA AI: [`docs/ask-ai.md`](docs/ask-ai.md)  
 Musical structure: [`docs/structure.md`](docs/structure.md)  
-Paroles / ASR: [`docs/lyrics-asr.md`](docs/lyrics-asr.md)
+Paroles / ASR: [`docs/lyrics-asr.md`](docs/lyrics-asr.md)  
+SaaS surfaces: [`docs/saas.md`](docs/saas.md)
 
 ## Droits d’auteur
 

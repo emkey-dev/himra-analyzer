@@ -18,6 +18,8 @@ import { AiModule } from './ai/ai.module';
 import { AnalysesModule } from './analyses/analyses.module';
 import { AdminModule } from './admin/admin.module';
 import { RetentionModule } from './retention/retention.module';
+import { CorrectionsModule } from './corrections/corrections.module';
+import { PublicModule } from './public/public.module';
 
 @Module({
   imports: [
@@ -45,8 +47,10 @@ import { RetentionModule } from './retention/retention.module';
     TracksModule,
     AiModule,
     AnalysesModule,
+    CorrectionsModule,
     AdminModule,
     RetentionModule,
+    PublicModule,
   ],
   providers: [
     {

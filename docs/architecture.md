@@ -86,7 +86,8 @@ Out of MVP: payments, mobile, fine-tuning, full RAG, AWS, marketplace.
 | 14 | Audio retention + Secrets Manager stub + TF CI (done) |
 | 15 | Ask HIMRA AI grounded chat (done) |
 | 16 | Musical structure heuristic (done) |
-| 17+ | Live account apply (manual, owned) / rhymes |
+| 17 | SaaS foundation — onboarding, user/admin, KPI (done) |
+| 18+ | Billing / workspaces / split admin app |
 
 ## 9. Security baseline
 

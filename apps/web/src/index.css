@@ -38,3 +38,93 @@ body {
   background: rgba(163, 40, 56, 0.55);
   color: white;
 }
+
+@keyframes ams-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ams-wave-shift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 120px 0;
+  }
+}
+
+.ams-fade-up {
+  animation: ams-fade-up 0.8s ease-out both;
+}
+
+.ams-delay-1 {
+  animation-delay: 0.12s;
+}
+
+.ams-delay-2 {
+  animation-delay: 0.24s;
+}
+
+.ams-delay-3 {
+  animation-delay: 0.36s;
+}
+
+.ams-wave-grid {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 14px,
+    rgba(255, 255, 255, 0.06) 14px,
+    rgba(255, 255, 255, 0.06) 16px
+  );
+  animation: ams-wave-shift 12s linear infinite;
+}
+
+@keyframes ams-progress-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes ams-step-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(163, 40, 56, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(163, 40, 56, 0.28);
+  }
+}
+
+.ams-progress-fill {
+  background: linear-gradient(
+    90deg,
+    #7a1f2b 0%,
+    #a32838 45%,
+    #e4572e 100%
+  );
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ams-progress-sheen {
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 65%
+  );
+  animation: ams-progress-sheen 1.6s ease-in-out infinite;
+}
+
+.ams-step-pulse {
+  animation: ams-step-pulse 1.8s ease-in-out infinite;
+}

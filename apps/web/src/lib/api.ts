@@ -2,19 +2,24 @@ import type { AnalysisDetail } from './analysis-detail';
 import { useAuthStore } from './auth-store';
 import {
   ApiError,
+  type AdminDashboardMetrics,
   type AnalysisStatusPayload,
   type AnalysisSummary,
   type AudioFeaturesPayload,
   type AuthResponse,
+  type CatalogEntry,
   type ChatAskResponse,
   type ChatMessage,
   type FlowPayload,
   type InsightPayload,
   type NouchiLexiconEntry,
   type NouchiSummary,
+  type PublicAnalysisPreview,
   type StructurePayload,
   type TrackSummary,
+  type TranscriptCorrection,
   type TranscriptPayload,
+  type UploadTrackResponse,
 } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
@@ -88,11 +93,42 @@ export const api = {
     return request('/api/v1/auth/me', {}, true);
   },
 
+  completeOnboarding(input: {
+    displayName?: string;
+    intent: 'artist' | 'label' | 'fan' | 'researcher';
+    focus: 'himra' | 'ivorian_rap' | 'general';
+  }): Promise<AuthResponse['user']> {
+    return request(
+      '/api/v1/auth/onboarding/complete',
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      },
+      true,
+    );
+  },
+
+  getAdminDashboard(): Promise<AdminDashboardMetrics> {
+    return request('/api/v1/admin/metrics/dashboard', {}, true);
+  },
+
   listTracks(): Promise<TrackSummary[]> {
     return request('/api/v1/tracks', {}, true);
   },
 
-  uploadTrack(form: FormData): Promise<TrackSummary> {
+  listCatalog(): Promise<CatalogEntry[]> {
+    return request('/api/v1/analyses/catalog', {}, true);
+  },
+
+  listPublicCatalog(): Promise<CatalogEntry[]> {
+    return request('/api/v1/public/catalog');
+  },
+
+  getPublicAnalysis(id: string): Promise<PublicAnalysisPreview> {
+    return request(`/api/v1/public/analyses/${id}`);
+  },
+
+  uploadTrack(form: FormData): Promise<UploadTrackResponse> {
     return request(
       '/api/v1/tracks/upload',
       {
@@ -223,6 +259,28 @@ export const api = {
     return request(
       `/api/v1/admin/nouchi-lexicon/${id}`,
       { method: 'DELETE' },
+      true,
+    );
+  },
+
+  listCorrections(analysisId: string): Promise<TranscriptCorrection[]> {
+    return request(`/api/v1/analyses/${analysisId}/corrections`, {}, true);
+  },
+
+  submitCorrection(
+    analysisId: string,
+    input: {
+      proposedFullText: string;
+      replacements?: Array<{
+        from: string;
+        to: string;
+        glossFr?: string | null;
+      }>;
+    },
+  ): Promise<TranscriptCorrection> {
+    return request(
+      `/api/v1/analyses/${analysisId}/corrections`,
+      { method: 'POST', body: JSON.stringify(input) },
       true,
     );
   },

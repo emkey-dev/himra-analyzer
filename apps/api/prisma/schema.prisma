@@ -69,18 +69,29 @@ enum StructureLabel {
   UNKNOWN
 }
 
+enum CorrectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
-  id            String         @id @default(uuid()) @db.Uuid
-  email         String         @unique
-  passwordHash  String
-  displayName   String?
-  role          UserRole       @default(USER)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  refreshTokens RefreshToken[]
-  tracks        Track[]        @relation("UploadedTracks")
-  analyses      Analysis[]     @relation("RequestedAnalyses")
-  chatMessages  AnalysisChatMessage[]
+  id                     String         @id @default(uuid()) @db.Uuid
+  email                  String         @unique
+  passwordHash           String
+  displayName            String?
+  role                   UserRole       @default(USER)
+  onboardingCompletedAt  DateTime?
+  onboardingIntent       String?
+  onboardingFocus        String?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+  refreshTokens          RefreshToken[]
+  tracks                 Track[]        @relation("UploadedTracks")
+  analyses               Analysis[]     @relation("RequestedAnalyses")
+  chatMessages           AnalysisChatMessage[]
+  correctionsSubmitted   TranscriptCorrection[] @relation("CorrectionsSubmitted")
+  correctionsReviewed    TranscriptCorrection[] @relation("CorrectionsReviewed")
 
   @@map("users")
 }
@@ -143,6 +154,7 @@ model Track {
   updatedAt       DateTime     @updatedAt
   audioFiles      AudioFile[]
   analyses        Analysis[]
+  corrections     TranscriptCorrection[]
 
   @@index([artistId])
   @@index([uploadedById])
@@ -160,16 +172,21 @@ model AudioFile {
   mimeType         String
   extension        String
   sizeBytes        Int
-  checksumSha256   String
-  durationSeconds  Float?
-  sampleRate       Int?
-  channels         Int?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-  deletedAt        DateTime?
+  checksumSha256         String
+  chromaprintFingerprint String?
+  fingerprintRaw         String?   @db.Text
+  fingerprintDuration    Float?
+  durationSeconds        Float?
+  sampleRate             Int?
+  channels               Int?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  deletedAt              DateTime?
 
   @@unique([bucket, objectKey])
   @@index([trackId])
+  @@index([checksumSha256])
+  @@index([chromaprintFingerprint])
   @@map("audio_files")
 }
 
@@ -197,6 +214,7 @@ model Analysis {
   structureFeature  StructureFeature?
   insight           AIInsight?
   chatMessages      AnalysisChatMessage[]
+  corrections       TranscriptCorrection[]
 
   @@index([trackId])
   @@index([requestedById])
@@ -276,6 +294,7 @@ model AudioFeature {
   spectralCentroidMean   Float?
   spectralBandwidthMean  Float?
   zeroCrossingRateMean   Float?
+  engagementKpis         Json?
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
@@ -450,4 +469,29 @@ model AnalysisChatMessage {
   @@index([analysisId, createdAt])
   @@index([userId])
   @@map("analysis_chat_messages")
+}
+
+model TranscriptCorrection {
+  id                String           @id @default(uuid()) @db.Uuid
+  analysisId        String           @db.Uuid
+  analysis          Analysis         @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  trackId           String           @db.Uuid
+  track             Track            @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  submittedById     String           @db.Uuid
+  submittedBy       User             @relation("CorrectionsSubmitted", fields: [submittedById], references: [id], onDelete: Restrict)
+  status            CorrectionStatus @default(PENDING)
+  originalFullText  String           @db.Text
+  proposedFullText  String           @db.Text
+  reviewNote        String?          @db.Text
+  reviewedById      String?          @db.Uuid
+  reviewedBy        User?            @relation("CorrectionsReviewed", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt        DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([analysisId, createdAt])
+  @@index([trackId])
+  @@index([submittedById])
+  @@index([status])
+  @@map("transcript_corrections")
 }

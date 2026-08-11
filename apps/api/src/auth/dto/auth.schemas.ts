@@ -18,6 +18,13 @@ export const refreshSchema = z.object({
   refreshToken: z.string().min(20),
 });
 
+export const completeOnboardingSchema = z.object({
+  displayName: z.string().trim().min(1).max(80).optional(),
+  intent: z.enum(['artist', 'label', 'fan', 'researcher']),
+  focus: z.enum(['himra', 'ivorian_rap', 'general']),
+});
+
 export type RegisterDto = z.infer<typeof registerSchema>;
 export type LoginDto = z.infer<typeof loginSchema>;
 export type RefreshDto = z.infer<typeof refreshSchema>;
+export type CompleteOnboardingDto = z.infer<typeof completeOnboardingSchema>;

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../components/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../lib/auth-store';
 
@@ -8,28 +9,26 @@ export function HomePage() {
   return (
     <section className="grid min-h-[70vh] items-end gap-10 py-8 md:grid-cols-[1.1fr_0.9fr]">
       <div className="space-y-6">
-        <p className="font-display text-7xl leading-none tracking-[0.06em] text-white md:text-8xl">
-          HIMRA AI
-        </p>
+        <BrandLogo size="hero" />
         <h1 className="max-w-xl text-2xl font-medium text-[color:var(--color-fog)] md:text-3xl">
-          Explore the sound behind the music.
+          Explorez le son derrière la musique.
         </h1>
         <p className="max-w-lg text-[color:var(--color-fog)]/80">
-          Upload a track you are authorized to analyze. Get transcription,
-          energy, flow and lyrical insight — built first for Ivorian rap.
+          Importez un morceau que vous êtes autorisé à analyser. Transcription,
+          énergie, flow et insight — pour tous les styles.
         </p>
         <div className="flex flex-wrap gap-3">
           {user ? (
             <Link to="/upload">
-              <Button>Upload a track</Button>
+              <Button>Importer un morceau</Button>
             </Link>
           ) : (
             <>
               <Link to="/register">
-                <Button>Get started</Button>
+                <Button>Commencer</Button>
               </Link>
               <Link to="/login">
-                <Button variant="ghost">Login</Button>
+                <Button variant="ghost">Connexion</Button>
               </Link>
             </>
           )}

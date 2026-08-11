@@ -111,6 +111,28 @@ export class AuthService {
     return this.users.toPublicUser(user);
   }
 
+  async completeOnboarding(
+    userId: string,
+    dto: {
+      displayName?: string;
+      intent: string;
+      focus: string;
+    },
+  ): Promise<PublicUser> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(dto.displayName !== undefined
+          ? { displayName: dto.displayName }
+          : {}),
+        onboardingIntent: dto.intent,
+        onboardingFocus: dto.focus,
+        onboardingCompletedAt: new Date(),
+      },
+    });
+    return this.users.toPublicUser(user);
+  }
+
   async logout(refreshToken: string): Promise<void> {
     const tokenHash = this.hashToken(refreshToken);
     await this.prisma.refreshToken.updateMany({

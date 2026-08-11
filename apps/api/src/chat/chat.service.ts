@@ -131,14 +131,22 @@ export class ChatService {
 
   private async assertOwnedCompleted(userId: string, analysisId: string) {
     const analysis = await this.prisma.analysis.findFirst({
-      where: { id: analysisId, requestedById: userId },
+      where: {
+        id: analysisId,
+        OR: [
+          { requestedById: userId },
+          { status: AnalysisStatus.COMPLETED },
+        ],
+      },
       select: { id: true, status: true },
     });
     if (!analysis) {
-      throw new NotFoundException('Analysis not found');
+      throw new NotFoundException('Analyse introuvable');
     }
     if (analysis.status !== AnalysisStatus.COMPLETED) {
-      throw new BadRequestException('Chat is available after analysis completes');
+      throw new BadRequestException(
+        'Le chat est disponible une fois l’analyse terminée',
+      );
     }
   }
 

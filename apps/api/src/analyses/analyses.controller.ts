@@ -49,10 +49,19 @@ export class AnalysesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List analyses for the current user' })
+  @ApiOperation({ summary: 'Liste des analyses de l’utilisateur' })
   @ApiOkResponse({ description: 'Analyses list' })
   list(@CurrentUser() user: JwtPayload) {
     return this.analysesService.listForUser(user.sub);
+  }
+
+  @Get('catalog')
+  @ApiOperation({
+    summary: 'Catalogue partagé des chansons déjà analysées',
+  })
+  @ApiOkResponse({ description: 'Catalogue' })
+  catalog() {
+    return this.analysesService.listCatalog();
   }
 
   @Get(':id')
@@ -146,7 +155,7 @@ export class AnalysesController {
 
   @Get(':id/chat')
   @ApiOperation({
-    summary: 'List Ask HIMRA AI messages for this analysis (user thread)',
+    summary: 'List Ask AI messages for this analysis (user thread)',
   })
   @ApiOkResponse({ description: 'Chat messages' })
   listChat(
@@ -170,7 +179,7 @@ export class AnalysesController {
   }
 
   @Delete(':id/chat')
-  @ApiOperation({ summary: 'Clear Ask HIMRA AI thread for this analysis' })
+  @ApiOperation({ summary: 'Clear Ask AI thread for this analysis' })
   @ApiOkResponse({ description: 'Deleted count' })
   clearChat(
     @CurrentUser() user: JwtPayload,

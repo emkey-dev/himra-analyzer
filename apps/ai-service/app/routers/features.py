@@ -8,6 +8,7 @@ from app.schemas import (
     AudioFeaturesResponse,
     AudioObjectRequest,
     EnergyPoint,
+    EngagementKpisOut,
     IntensityPeakOut,
 )
 from app.services.audio_pipeline import prepared_wav
@@ -55,6 +56,14 @@ def audio_features(payload: AudioObjectRequest) -> AudioFeaturesResponse:
             spectral_centroid_mean=result.spectral_centroid_mean,
             spectral_bandwidth_mean=result.spectral_bandwidth_mean,
             zero_crossing_rate_mean=result.zero_crossing_rate_mean,
+            engagement=EngagementKpisOut(
+                energy=result.engagement.energy,
+                tonus=result.engagement.tonus,
+                appeal=result.engagement.appeal,
+                replayability=result.engagement.replayability,
+                popularity=result.engagement.popularity,
+                version=result.engagement.version,
+            ),
             notes=result.notes,
         )
     except AudioPreprocessError as exc:

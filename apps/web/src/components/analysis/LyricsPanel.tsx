@@ -1,3 +1,5 @@
+import { formatLyricsFullText } from '../../lib/lyrics-lines';
+
 interface LyricsPanelProps {
   fullText?: string | null;
   language?: string | null;
@@ -7,8 +9,7 @@ interface LyricsPanelProps {
 }
 
 /**
- * Complete lyrics block (ASR full text) — separate from timed synced lines.
- * Orthography may be approximate; content aims to match what is heard.
+ * Paroles complètes — une phrase / ligne, séparées du sync timed.
  */
 export function LyricsPanel({
   fullText,
@@ -17,14 +18,17 @@ export function LyricsPanel({
   loading,
   error,
 }: LyricsPanelProps) {
-  const text = fullText?.trim() ?? '';
+  const lines = formatLyricsFullText(fullText ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 
   return (
     <div className="space-y-4 rounded-2xl border border-[color:var(--color-line)] bg-[color:var(--color-panel)] p-6">
       <div>
         <h2 className="font-display text-3xl tracking-wide">Paroles complètes</h2>
         <p className="mt-1 text-sm text-[color:var(--color-fog)]">
-          Texte intégral tel qu’entendu (ASR) · orthographe approximative possible
+          Une phrase par ligne · orthographe approximative possible
           {language ? ` · ${language}` : ''}
           {model ? ` · ${model}` : ''}
         </p>
@@ -37,17 +41,21 @@ export function LyricsPanel({
         <p className="text-[color:var(--color-ember)]">{error}</p>
       ) : null}
 
-      {!loading && !error && !text ? (
+      {!loading && !error && lines.length === 0 ? (
         <p className="text-[color:var(--color-fog)]">
-          Aucune parole détectée. Relance une analyse après mise à jour du modèle
-          Whisper si le morceau contient de la voix.
+          Aucune parole détectée. Relancez une analyse si le morceau contient de
+          la voix.
         </p>
       ) : null}
 
-      {text ? (
-        <pre className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap rounded-xl border border-[color:var(--color-line)] bg-black/25 p-4 font-sans text-base leading-relaxed text-white">
-          {text}
-        </pre>
+      {lines.length > 0 ? (
+        <div className="max-h-[28rem] space-y-2 overflow-y-auto rounded-xl border border-[color:var(--color-line)] bg-black/25 p-4">
+          {lines.map((line, index) => (
+            <p key={`${index}-${line.slice(0, 24)}`} className="text-base leading-relaxed text-white">
+              {line}
+            </p>
+          ))}
+        </div>
       ) : null}
     </div>
   );

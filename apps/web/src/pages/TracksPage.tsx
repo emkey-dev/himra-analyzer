@@ -16,6 +16,7 @@ function formatDuration(seconds: number | null | undefined): string {
 export function TracksPage() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const { data, isLoading, error: loadError } = useQuery({
     queryKey: ['tracks'],
     queryFn: () => api.listTracks(),
@@ -24,10 +25,15 @@ export function TracksPage() {
   const analyzeMutation = useMutation({
     mutationFn: (trackId: string) => api.createAnalysis(trackId),
     onSuccess: (analysis) => {
-      navigate(`/analyses/${analysis.id}`);
+      if (analysis.reused && analysis.message) {
+        setInfo(analysis.message);
+      }
+      navigate(`/app/analyses/${analysis.id}`);
     },
     onError: (err: unknown) => {
-      setError(err instanceof Error ? err.message : 'Failed to start analysis');
+      setError(
+        err instanceof Error ? err.message : 'Impossible de lancer l’analyse',
+      );
     },
   });
 
@@ -35,39 +41,54 @@ export function TracksPage() {
     <section className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-5xl tracking-wide">Your tracks</h1>
+          <h1 className="font-display text-5xl tracking-wide">Vos morceaux</h1>
           <p className="mt-2 text-[color:var(--color-fog)]">
-            Upload authorized audio, then launch transcription analysis.
+            Importez un audio autorisé. Si la chanson est déjà dans le catalogue,
+            les résultats s’ouvrent sans nouvelle analyse.
           </p>
         </div>
-        <Link to="/upload">
-          <Button>Upload a track</Button>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/app/catalogue">
+            <Button variant="ghost">Catalogue</Button>
+          </Link>
+          <Link to="/app/upload">
+            <Button>Importer un morceau</Button>
+          </Link>
+        </div>
       </div>
 
       {isLoading ? (
-        <p className="text-[color:var(--color-fog)]">Loading tracks…</p>
+        <p className="text-[color:var(--color-fog)]">Chargement des morceaux…</p>
       ) : null}
 
       {loadError ? (
         <p className="text-[color:var(--color-ember)]">
-          {loadError instanceof Error ? loadError.message : 'Failed to load tracks'}
+          {loadError instanceof Error
+            ? loadError.message
+            : 'Impossible de charger les morceaux'}
         </p>
       ) : null}
 
       {error ? (
         <p className="text-[color:var(--color-ember)]">{error}</p>
       ) : null}
+      {info ? <p className="text-sm text-emerald-300">{info}</p> : null}
 
       {data && data.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[color:var(--color-line)] p-8 text-[color:var(--color-fog)]">
-          No tracks yet. Upload a DEMO or authorized file to continue.
+          Aucun morceau pour l’instant. Importez un fichier Démo ou autorisé, ou
+          parcourez le{' '}
+          <Link to="/app/catalogue" className="text-white underline">
+            catalogue
+          </Link>
+          .
         </div>
       ) : null}
 
       <ul className="space-y-3">
         {data?.map((track) => {
           const audio = track.audioFiles[0];
+          const existingId = track.existingAnalysisId;
           return (
             <li
               key={track.id}
@@ -83,20 +104,32 @@ export function TracksPage() {
                   {audio ? (
                     <p className="mt-1 text-xs text-[color:var(--color-fog)]/70">
                       {audio.originalFilename} ·{' '}
-                      {(audio.sizeBytes / 1024 / 1024).toFixed(2)} MB
+                      {(audio.sizeBytes / 1024 / 1024).toFixed(2)} Mo
+                    </p>
+                  ) : null}
+                  {existingId ? (
+                    <p className="mt-2 text-xs text-emerald-300/90">
+                      Déjà analysée — résultats disponibles dans le catalogue
                     </p>
                   ) : null}
                 </div>
-                <Button
-                  type="button"
-                  disabled={analyzeMutation.isPending}
-                  onClick={() => {
-                    setError(null);
-                    analyzeMutation.mutate(track.id);
-                  }}
-                >
-                  {analyzeMutation.isPending ? 'Starting…' : 'Analyze'}
-                </Button>
+                {existingId ? (
+                  <Link to={`/app/analyses/${existingId}`}>
+                    <Button type="button">Voir les résultats</Button>
+                  </Link>
+                ) : (
+                  <Button
+                    type="button"
+                    disabled={analyzeMutation.isPending}
+                    onClick={() => {
+                      setError(null);
+                      setInfo(null);
+                      analyzeMutation.mutate(track.id);
+                    }}
+                  >
+                    {analyzeMutation.isPending ? 'Lancement…' : 'Analyser'}
+                  </Button>
+                )}
               </div>
             </li>
           );

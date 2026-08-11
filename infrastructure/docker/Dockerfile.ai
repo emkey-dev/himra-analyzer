@@ -8,7 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     WORK_DIR=/tmp/himra-ai
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg curl libsndfile1 \
+    && apt-get install -y --no-install-recommends \
+        ffmpeg curl libsndfile1 libchromaprint-tools \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

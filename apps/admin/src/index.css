@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bebas Neue", sans-serif;
+  --font-sans: "Manrope", sans-serif;
+  --color-ink: #070707;
+  --color-panel: #121212;
+  --color-panel-elevated: #1a1a1a;
+  --color-bordeaux: #7a1f2b;
+  --color-bordeaux-bright: #a32838;
+  --color-ember: #e4572e;
+  --color-fog: #cfc7c2;
+  --color-line: #2a2a2a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: #f5f0ea;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(122, 31, 43, 0.35), transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, rgba(228, 87, 46, 0.12), transparent 45%),
+    linear-gradient(180deg, #0a0a0a 0%, #070707 100%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(163, 40, 56, 0.55);
+  color: white;
+}
+
+@keyframes ams-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ams-wave-shift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 120px 0;
+  }
+}
+
+.ams-fade-up {
+  animation: ams-fade-up 0.8s ease-out both;
+}
+
+.ams-delay-1 {
+  animation-delay: 0.12s;
+}
+
+.ams-delay-2 {
+  animation-delay: 0.24s;
+}
+
+.ams-delay-3 {
+  animation-delay: 0.36s;
+}
+
+.ams-wave-grid {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 14px,
+    rgba(255, 255, 255, 0.06) 14px,
+    rgba(255, 255, 255, 0.06) 16px
+  );
+  animation: ams-wave-shift 12s linear infinite;
+}

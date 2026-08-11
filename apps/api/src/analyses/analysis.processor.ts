@@ -8,6 +8,8 @@ import { InsightService } from '../insight/insight.service';
 import { NouchiService } from '../nouchi/nouchi.service';
 import { StructureService } from '../structure/structure.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { EngagementService } from './engagement.service';
+import { LyricsEnrichmentService } from './lyrics-enrichment.service';
 import {
   ANALYSIS_JOB_ANALYZE,
   ANALYSIS_JOB_TRANSCRIBE,
@@ -26,6 +28,8 @@ export class AnalysisProcessor extends WorkerHost {
     private readonly flow: FlowService,
     private readonly structure: StructureService,
     private readonly insight: InsightService,
+    private readonly engagement: EngagementService,
+    private readonly lyricsEnrichment: LyricsEnrichmentService,
   ) {
     super();
   }
@@ -101,17 +105,35 @@ export class AnalysisProcessor extends WorkerHost {
         language: 'fr',
       });
 
+      const enriched = await this.lyricsEnrichment.enrichForAnalysis(
+        analysisId,
+        {
+          language: transcriptResult.language,
+          languageProbability: transcriptResult.language_probability,
+          fullText: transcriptResult.full_text,
+          model: transcriptResult.model,
+          durationSeconds: transcriptResult.duration_seconds,
+          segments: transcriptResult.segments.map((segment) => ({
+            index: segment.index,
+            start: segment.start,
+            end: segment.end,
+            text: segment.text,
+            confidence: segment.confidence,
+          })),
+        },
+      );
+
       await this.prisma.transcript.upsert({
         where: { analysisId },
         create: {
           analysisId,
           language: transcriptResult.language,
           languageProbability: transcriptResult.language_probability,
-          fullText: transcriptResult.full_text,
-          model: transcriptResult.model,
+          fullText: enriched.fullText,
+          model: enriched.model,
           durationSeconds: transcriptResult.duration_seconds,
           segments: {
-            create: transcriptResult.segments.map((segment) => ({
+            create: enriched.segments.map((segment) => ({
               index: segment.index,
               start: segment.start,
               end: segment.end,
@@ -123,12 +145,12 @@ export class AnalysisProcessor extends WorkerHost {
         update: {
           language: transcriptResult.language,
           languageProbability: transcriptResult.language_probability,
-          fullText: transcriptResult.full_text,
-          model: transcriptResult.model,
+          fullText: enriched.fullText,
+          model: enriched.model,
           durationSeconds: transcriptResult.duration_seconds,
           segments: {
             deleteMany: {},
-            create: transcriptResult.segments.map((segment) => ({
+            create: enriched.segments.map((segment) => ({
               index: segment.index,
               start: segment.start,
               end: segment.end,
@@ -139,6 +161,9 @@ export class AnalysisProcessor extends WorkerHost {
         },
       });
 
+      if (enriched.enriched) {
+        this.logger.log(`Transcript for ${analysisId} enriched via LLM`);
+      }
       await this.updateAnalysis(analysisId, {
         status: AnalysisStatus.AUDIO_ANALYZING,
         progress: 65,
@@ -152,6 +177,18 @@ export class AnalysisProcessor extends WorkerHost {
       });
 
       const energyTimeline = features.energy_timeline as unknown as Prisma.InputJsonValue;
+      const engagementKpis = {
+        energy: features.engagement?.energy ?? features.mean_energy,
+        tonus: features.engagement?.tonus ?? features.mean_energy,
+        appeal: features.engagement?.appeal ?? features.mean_energy,
+        replayability:
+          features.engagement?.replayability ?? features.mean_energy,
+        popularity:
+          features.engagement?.popularity ?? features.mean_energy,
+        version: features.engagement?.version ?? 'engagement-heuristic-v2',
+        claimKind: 'INTERPRETATION' as const,
+        source: 'heuristic' as const,
+      };
 
       await this.prisma.audioFeature.upsert({
         where: { analysisId },
@@ -172,6 +209,7 @@ export class AnalysisProcessor extends WorkerHost {
           spectralCentroidMean: features.spectral_centroid_mean,
           spectralBandwidthMean: features.spectral_bandwidth_mean,
           zeroCrossingRateMean: features.zero_crossing_rate_mean,
+          engagementKpis,
         },
         update: {
           durationSeconds: features.duration_seconds,
@@ -189,6 +227,7 @@ export class AnalysisProcessor extends WorkerHost {
           spectralCentroidMean: features.spectral_centroid_mean,
           spectralBandwidthMean: features.spectral_bandwidth_mean,
           zeroCrossingRateMean: features.zero_crossing_rate_mean,
+          engagementKpis,
         },
       });
 
@@ -235,6 +274,11 @@ export class AnalysisProcessor extends WorkerHost {
       const insight = await this.insight.generateForAnalysis(analysisId);
       this.logger.log(
         `Insight for ${analysisId}: provider=${insight.provider} model=${insight.model}`,
+      );
+
+      const engagement = await this.engagement.finalizeForAnalysis(analysisId);
+      this.logger.log(
+        `Engagement for ${analysisId}: energy=${engagement.energy} popularity=${engagement.popularity} source=${engagement.source}`,
       );
 
       await this.updateAnalysis(analysisId, {

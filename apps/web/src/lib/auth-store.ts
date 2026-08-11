@@ -18,7 +18,7 @@ export const useAuthStore = create<AuthState>()(
       clearSession: () => set({ user: null, tokens: null }),
     }),
     {
-      name: 'himra-auth',
+      name: 'ams-auth',
     },
   ),
 );

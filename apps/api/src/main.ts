@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
   app.useGlobalFilters(new HttpExceptionFilter());
 
   const swagger = new DocumentBuilder()
-    .setTitle('HIMRA AI Music Analyzer API')
+    .setTitle('Analyse Mon Son API')
     .setDescription(
       'Orchestration API for audio analysis (transcription, features, nouchi, flow, insight)',
     )

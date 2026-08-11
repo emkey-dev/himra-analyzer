@@ -91,7 +91,7 @@ export class TracksController {
     @Body(new ZodValidationPipe(uploadTrackMetaSchema)) meta: UploadTrackMeta,
   ) {
     if (!file) {
-      throw new BadRequestException('Audio file is required');
+      throw new BadRequestException('Fichier audio requis');
     }
     return this.tracksService.upload(user.sub, file, meta);
   }

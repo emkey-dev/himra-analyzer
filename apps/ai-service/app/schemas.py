@@ -48,6 +48,20 @@ class IntensityPeakOut(BaseModel):
     score: float
 
 
+class EngagementKpisOut(BaseModel):
+    energy: float = Field(ge=0, le=1, description="Intensité / puissance perçue")
+    tonus: float = Field(ge=0, le=1, description="Drive / punch / envie de bouger")
+    appeal: float = Field(ge=0, le=1, description="Envie de continuer à écouter")
+    replayability: float = Field(ge=0, le=1, description="Envie de réécouter")
+    popularity: float = Field(
+        ge=0,
+        le=1,
+        description="Popularité estimée (heuristique + optionnel LLM)",
+    )
+    version: str = "engagement-heuristic-v2"
+    claim_kind: str = "INTERPRETATION"
+
+
 class AudioFeaturesResponse(BaseModel):
     analysis_id: str
     duration_seconds: float
@@ -63,7 +77,29 @@ class AudioFeaturesResponse(BaseModel):
     spectral_centroid_mean: float | None
     spectral_bandwidth_mean: float | None
     zero_crossing_rate_mean: float | None
+    engagement: EngagementKpisOut
     notes: list[str] = Field(
         default_factory=list,
         description="Caveats: estimates are approximate, not perfect measurements.",
     )
+
+
+class FingerprintResponse(BaseModel):
+    duration: float
+    fingerprint: str
+    fingerprint_raw: list[int]
+
+
+class FingerprintCompareRequest(BaseModel):
+    duration_a: float
+    fingerprint_a: str
+    fingerprint_raw_a: str | list[int]
+    duration_b: float
+    fingerprint_b: str
+    fingerprint_raw_b: str | list[int]
+    threshold: float = 0.55
+
+
+class FingerprintCompareResponse(BaseModel):
+    matched: bool
+    score: float

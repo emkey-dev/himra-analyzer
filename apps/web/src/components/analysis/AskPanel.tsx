@@ -25,7 +25,7 @@ function kindClass(kind: ClaimKind | null): string {
 export function AskPanel({ analysisId, enabled }: AskPanelProps) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState('');
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const chatQuery = useQuery({
     queryKey: ['analysis-chat', analysisId],
@@ -55,7 +55,10 @@ export function AskPanel({ analysisId, enabled }: AskPanelProps) {
   const messages: ChatMessage[] = chatQuery.data ?? [];
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const list = listRef.current;
+    if (!list) return;
+    // Keep chat pinned to bottom without scrolling the page.
+    list.scrollTop = list.scrollHeight;
   }, [messages.length, askMutation.isPending]);
 
   function onSubmit(event: FormEvent) {
@@ -69,7 +72,7 @@ export function AskPanel({ analysisId, enabled }: AskPanelProps) {
     <div className="space-y-4 rounded-2xl border border-[color:var(--color-line)] bg-[color:var(--color-panel)] p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-3xl tracking-wide">Ask HIMRA AI</h2>
+          <h2 className="font-display text-3xl tracking-wide">Ask AI</h2>
           <p className="mt-1 text-sm text-[color:var(--color-fog)]">
             Grounded Q&amp;A on this analysis only (template without LLM key)
           </p>
@@ -84,8 +87,10 @@ export function AskPanel({ analysisId, enabled }: AskPanelProps) {
         </Button>
       </div>
 
-      <div className="max-h-80 space-y-3 overflow-y-auto rounded-xl border border-[color:var(--color-line)] bg-black/20 p-3">
-        {chatQuery.isLoading ? (
+      <div
+        ref={listRef}
+        className="max-h-80 space-y-3 overflow-y-auto rounded-xl border border-[color:var(--color-line)] bg-black/20 p-3"
+      >        {chatQuery.isLoading ? (
           <p className="text-sm text-[color:var(--color-fog)]">Loading chat…</p>
         ) : null}
         {chatQuery.error ? (
@@ -111,7 +116,7 @@ export function AskPanel({ analysisId, enabled }: AskPanelProps) {
           >
             <div className="mb-1 flex items-center justify-between gap-2">
               <span className="text-[10px] uppercase tracking-wide text-[color:var(--color-fog)]">
-                {message.role === 'USER' ? 'You' : 'HIMRA AI'}
+                {message.role === 'USER' ? 'Vous' : 'Analyse Mon Son'}
               </span>
               {message.role === 'ASSISTANT' && message.claimKind ? (
                 <span
@@ -136,7 +141,6 @@ export function AskPanel({ analysisId, enabled }: AskPanelProps) {
         {askMutation.isPending ? (
           <p className="text-sm text-[color:var(--color-fog)]">Thinking…</p>
         ) : null}
-        <div ref={bottomRef} />
       </div>
 
       {askMutation.error ? (

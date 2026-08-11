@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { BrandLogo } from './BrandLogo';
 import { useAuthStore } from '../lib/auth-store';
 
 export function AppShell() {
@@ -9,8 +10,8 @@ export function AppShell() {
     <div className="min-h-screen">
       <header className="border-b border-[color:var(--color-line)]/80 bg-black/40 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
-          <Link to="/" className="font-display text-3xl tracking-[0.08em] text-white">
-            HIMRA AI
+          <Link to="/" className="hover:opacity-90">
+            <BrandLogo size="sm" />
           </Link>
           <nav className="flex items-center gap-4 text-sm text-[color:var(--color-fog)]">
             {user ? (
