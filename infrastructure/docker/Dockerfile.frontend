@@ -1,3 +1,3 @@
-# Placeholder — built in Phase 2+
-# FROM node:20-alpine AS builder
-# ...
+# Deprecated placeholder — use Dockerfile.web
+# docker build -f infrastructure/docker/Dockerfile.web -t himra-web:local .
+FROM scratch

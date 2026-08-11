@@ -80,7 +80,8 @@ Out of MVP: payments, mobile, fine-tuning, full RAG, AWS, marketplace.
 | 8 | Grounded AI insight (done) |
 | 9 | Admin lexicon + roles (done) |
 | 10 | Light RAG for insights (done) |
-| 11+ | AWS / production deploy |
+| 11 | AWS / deploy foundations (done) |
+| 12+ | Full Terraform apply, observability, hardening |
 
 ## 9. Security baseline
 

@@ -20,7 +20,11 @@
     "lint": "pnpm --filter @himra/api lint || true",
     "test": "pnpm --filter @himra/api test && pnpm --filter @himra/web test",
     "build": "pnpm --filter @himra/types build && pnpm --filter @himra/api build && pnpm --filter @himra/web build",
-    "typecheck": "pnpm --filter @himra/types typecheck && pnpm --filter @himra/api typecheck && pnpm --filter @himra/web typecheck"
+    "typecheck": "pnpm --filter @himra/types typecheck && pnpm --filter @himra/api typecheck && pnpm --filter @himra/web typecheck",
+    "docker:build:api": "docker build -f infrastructure/docker/Dockerfile.api -t himra-api:local .",
+    "docker:build:web": "docker build -f infrastructure/docker/Dockerfile.web -t himra-web:local .",
+    "docker:build:ai": "docker build -f infrastructure/docker/Dockerfile.ai -t himra-ai:local .",
+    "prod:config": "docker compose -f docker-compose.prod.yml --env-file .env.production config"
   },
   "workspaces": [
     "apps/*",

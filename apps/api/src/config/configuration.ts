@@ -47,7 +47,7 @@ export default (): AppConfig => {
     }
   })();
 
-  const s3Endpoint = process.env.S3_ENDPOINT ?? 'http://localhost:9010';
+  const s3Endpoint = process.env.S3_ENDPOINT ?? '';
 
   return {
     nodeEnv: (process.env.NODE_ENV as AppConfig['nodeEnv']) ?? 'development',
@@ -63,7 +63,7 @@ export default (): AppConfig => {
     },
     s3: {
       endpoint: s3Endpoint,
-      publicEndpoint: process.env.S3_PUBLIC_ENDPOINT ?? s3Endpoint,
+      publicEndpoint: process.env.S3_PUBLIC_ENDPOINT || s3Endpoint,
       region: process.env.S3_REGION ?? 'us-east-1',
       accessKey: process.env.S3_ACCESS_KEY ?? '',
       secretKey: process.env.S3_SECRET_KEY ?? '',

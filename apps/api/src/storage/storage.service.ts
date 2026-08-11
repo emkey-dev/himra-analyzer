@@ -26,15 +26,20 @@ export class StorageService {
   constructor(private readonly config: ConfigService<AppConfig, true>) {
     const s3 = this.config.get('s3', { infer: true });
     this.bucket = s3.bucket;
-    this.publicEndpoint = s3.publicEndpoint;
+    this.publicEndpoint = s3.publicEndpoint || `https://${s3.bucket}.s3.${s3.region}.amazonaws.com`;
     this.client = new S3Client({
       region: s3.region,
-      endpoint: s3.endpoint,
-      forcePathStyle: s3.forcePathStyle,
-      credentials: {
-        accessKeyId: s3.accessKey,
-        secretAccessKey: s3.secretKey,
-      },
+      ...(s3.endpoint
+        ? { endpoint: s3.endpoint, forcePathStyle: s3.forcePathStyle }
+        : {}),
+      ...(s3.accessKey && s3.secretKey
+        ? {
+            credentials: {
+              accessKeyId: s3.accessKey,
+              secretAccessKey: s3.secretKey,
+            },
+          }
+        : {}),
     });
   }
 

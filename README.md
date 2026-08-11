@@ -2,8 +2,8 @@
 
 Plateforme web d’analyse musicale orientée rap ivoirien (focus expérimental : **HIMRA**).
 
-> Phase actuelle : **10 — RAG léger** (retrieval lexical pour insights).  
-> Phases 0–9 livrées (auth → admin lexique).
+> Phase actuelle : **11 — AWS / deploy** (images + Terraform skeleton).  
+> Phases 0–10 livrées (produit local complet jusqu’au RAG léger).
 
 ## Architecture (aperçu)
 
@@ -90,7 +90,8 @@ scripts/
 | **8** | Grounded AI insight ✅ |
 | **9** | Admin lexicon + roles ✅ |
 | **10** | Light RAG for insights ✅ |
-| 11+ | AWS / production deploy |
+| **11** | AWS / deploy foundations ✅ |
+| 12+ | Full Terraform apply, observability, hardening |
 
 ## Développement local
 
@@ -126,6 +127,14 @@ pnpm --filter @himra/api admin:promote demo@himra.ai ADMIN
 
 - UI: `/admin/nouchi` (ADMIN / EDITOR)
 - API: `/api/v1/admin/nouchi-lexicon`
+
+## Deploy (Phase 11)
+
+See [`docs/deploy.md`](docs/deploy.md) and [`infrastructure/aws/README.md`](infrastructure/aws/README.md).
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production config
+```
 
 ## Droits d’auteur
 

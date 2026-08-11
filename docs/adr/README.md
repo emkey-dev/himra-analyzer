@@ -11,3 +11,4 @@ Record significant decisions here as `NNNN-title.md`.
 | 0003 | MinIO locally, S3 in production | Accepted |
 | 0004 | BullMQ + Redis for async analysis | Accepted |
 | 0005 | faster-whisper for ASR (Phase 3) | Accepted |
+| 0006 | AWS ECS Fargate production target | Accepted |

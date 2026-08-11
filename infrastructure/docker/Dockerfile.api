@@ -1,0 +1,53 @@
+# HIMRA API — production image (NestJS + Prisma + BullMQ worker in-process)
+# Build from repo root:
+#   docker build -f infrastructure/docker/Dockerfile.api -t himra-api:local .
+
+FROM node:20-bookworm-slim AS base
+ENV PNPM_HOME="/pnpm" \
+    PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/package.json
+COPY packages/types/package.json packages/types/package.json
+COPY packages/config/package.json packages/config/package.json
+RUN pnpm install --frozen-lockfile --filter @himra/api...
+
+FROM base AS build
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
+COPY --from=deps /app/packages ./packages
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/types ./packages/types
+COPY packages/config ./packages/config
+COPY apps/api ./apps/api
+RUN pnpm --filter @himra/types build \
+ && pnpm --filter @himra/api exec prisma generate \
+ && pnpm --filter @himra/api build
+
+FROM base AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --uid 10001 himra
+
+COPY --from=build /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/packages ./packages
+COPY --from=build /app/apps/api/package.json ./apps/api/package.json
+COPY --from=build /app/apps/api/dist ./apps/api/dist
+COPY --from=build /app/apps/api/prisma ./apps/api/prisma
+COPY --from=build /app/apps/api/node_modules ./apps/api/node_modules
+
+USER himra
+WORKDIR /app/apps/api
+EXPOSE 3000
+HEALTHCHECK --interval=20s --timeout=5s --retries=8 --start-period=40s \
+  CMD curl -f http://localhost:3000/api/v1/health || exit 1
+
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy && node dist/main.js"]

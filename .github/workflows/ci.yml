@@ -65,3 +65,8 @@ jobs:
 
       - name: Validate compose file
         run: docker compose config --quiet
+
+      - name: Validate prod compose file
+        run: |
+          cp .env.production.example .env.production
+          docker compose -f docker-compose.prod.yml --env-file .env.production config --quiet
