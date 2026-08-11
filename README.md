@@ -2,8 +2,8 @@
 
 Plateforme web d’analyse musicale orientée rap ivoirien (focus expérimental : **HIMRA**).
 
-> Phase actuelle : **11 — AWS / deploy** (images + Terraform skeleton).  
-> Phases 0–10 livrées (produit local complet jusqu’au RAG léger).
+> Phase actuelle : **16 — Structure musicale**.  
+> Phases 0–15 livrées (produit local → Ask AI / rétention / Terraform).
 
 ## Architecture (aperçu)
 
@@ -91,7 +91,12 @@ scripts/
 | **9** | Admin lexicon + roles ✅ |
 | **10** | Light RAG for insights ✅ |
 | **11** | AWS / deploy foundations ✅ |
-| 12+ | Full Terraform apply, observability, hardening |
+| **12** | Terraform modules + observability + hardening ✅ |
+| **13** | CloudWatch alarms + budget + apply runbook ✅ |
+| **14** | Audio retention + Secrets Manager stub + TF CI ✅ |
+| **15** | Ask HIMRA AI (grounded chat) ✅ |
+| **16** | Musical structure (intro/verse/hook…) ✅ |
+| 17+ | Live account apply (manual, owned) / rhymes |
 
 ## Développement local
 
@@ -113,12 +118,14 @@ pnpm dev:web
 
 1. Upload a track
 2. Click **Analyze**
-3. Poll status until `COMPLETED` (Nouchi + Flow + Insight)
-4. Open analysis: waveform, grounded insight, Nouchi, flow, synced transcript
+3. Poll status until `COMPLETED` (Nouchi + Flow + Structure + Insight)
+4. Open analysis: waveform, **paroles complètes**, paroles synchronisées, insight, Ask AI, structure…
 5. Insight works without `LLM_API_KEY` (template + light RAG); set LLM_* for optional enrichment
-6. Transcript / Nouchi / Flow may be empty on non-vocal DEMO tones
+6. Use **Ask HIMRA AI** for grounded questions (BPM, peak, Nouchi, flow…)
+7. If lyrics look wrong on an old analysis, click **Analyze** again (ASR defaults to Whisper `small` + `fr`)
+8. Transcript / Nouchi / Flow may be empty on non-vocal DEMO tones
 
-## Admin (Phase 9)
+## Admin (Phase 9 / 14)
 
 ```bash
 # Promote a user (then re-login to refresh JWT role)
@@ -127,6 +134,7 @@ pnpm --filter @himra/api admin:promote demo@himra.ai ADMIN
 
 - UI: `/admin/nouchi` (ADMIN / EDITOR)
 - API: `/api/v1/admin/nouchi-lexicon`
+- Retention: `GET/POST /api/v1/admin/retention/{status,run}` — [`docs/retention.md`](docs/retention.md)
 
 ## Deploy (Phase 11)
 
@@ -134,7 +142,14 @@ See [`docs/deploy.md`](docs/deploy.md) and [`infrastructure/aws/README.md`](infr
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production config
+cd infrastructure/aws/terraform && terraform plan -var-file=envs/staging.tfvars
 ```
+
+Observability / hardening: [`docs/observability.md`](docs/observability.md)  
+AWS apply checklist: [`docs/aws-apply-runbook.md`](docs/aws-apply-runbook.md)  
+Ask HIMRA AI: [`docs/ask-ai.md`](docs/ask-ai.md)  
+Musical structure: [`docs/structure.md`](docs/structure.md)  
+Paroles / ASR: [`docs/lyrics-asr.md`](docs/lyrics-asr.md)
 
 ## Droits d’auteur
 

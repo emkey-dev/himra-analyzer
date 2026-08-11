@@ -22,6 +22,8 @@ env:
   S3_FORCE_PATH_STYLE: "true"
   MAX_UPLOAD_BYTES: "52428800"
   MAX_AUDIO_DURATION_SECONDS: "600"
+  AUDIO_RETENTION_DAYS: "30"
+  AUDIO_RETENTION_ENABLED: "true"
 
 jobs:
   sanity:
@@ -70,3 +72,27 @@ jobs:
         run: |
           cp .env.production.example .env.production
           docker compose -f docker-compose.prod.yml --env-file .env.production config --quiet
+
+  terraform:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infrastructure/aws/terraform
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      - name: Init (no backend)
+        run: terraform init -backend=false
+
+      - name: Validate
+        run: terraform validate

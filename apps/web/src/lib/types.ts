@@ -162,6 +162,14 @@ export interface NouchiSummary {
 
 export type FlowDensity = 'LOW' | 'MEDIUM' | 'HIGH' | 'BURST';
 
+export type StructureLabel =
+  | 'INTRO'
+  | 'VERSE'
+  | 'HOOK'
+  | 'BRIDGE'
+  | 'OUTRO'
+  | 'UNKNOWN';
+
 export interface FlowSegmentPayload {
   id: string;
   index: number;
@@ -193,6 +201,28 @@ export interface FlowPayload {
   segments: FlowSegmentPayload[];
 }
 
+export interface StructureSegmentPayload {
+  id: string;
+  index: number;
+  start: number;
+  end: number;
+  label: StructureLabel;
+  confidence: number | null;
+  meanEnergy: number | null;
+  speechDensity: number | null;
+  claimKind: ClaimKind;
+}
+
+export interface StructurePayload {
+  id: string;
+  analysisId: string;
+  segmentCount: number;
+  durationSeconds: number | null;
+  claimKind: ClaimKind;
+  method: string;
+  segments: StructureSegmentPayload[];
+}
+
 export interface InsightClaim {
   text: string;
   kind: ClaimKind;
@@ -220,6 +250,27 @@ export interface InsightPayload {
   promptVersion: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type ChatRole = 'USER' | 'ASSISTANT';
+
+export interface ChatMessage {
+  id: string;
+  analysisId: string;
+  userId: string;
+  role: ChatRole;
+  content: string;
+  claimKind: ClaimKind | null;
+  retrievalSources: InsightRetrievalSource[];
+  model: string | null;
+  provider: string | null;
+  promptVersion: string | null;
+  createdAt: string;
+}
+
+export interface ChatAskResponse {
+  userMessage: ChatMessage;
+  assistantMessage: ChatMessage;
 }
 
 export type NouchiLexiconKind = NouchiDetectionKind;

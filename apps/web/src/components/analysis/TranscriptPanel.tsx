@@ -95,9 +95,10 @@ export function TranscriptPanel({
   return (
     <div className="space-y-4 rounded-2xl border border-[color:var(--color-line)] bg-[color:var(--color-panel)] p-6">
       <div>
-        <h2 className="font-display text-3xl tracking-wide">Transcript</h2>
+        <h2 className="font-display text-3xl tracking-wide">Paroles synchronisées</h2>
         <p className="mt-1 text-sm text-[color:var(--color-fog)]">
-          Language: {language ?? 'unknown'} · Model: {model ?? '—'}
+          Lignes alignées sur le temps · clique pour seek · Langue:{' '}
+          {language ?? 'unknown'} · Model: {model ?? '—'}
           {nouchiHits.length > 0
             ? ` · Nouchi hits: ${nouchiHits.length}`
             : null}

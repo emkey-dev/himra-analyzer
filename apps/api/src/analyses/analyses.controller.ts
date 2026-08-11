@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Param,
@@ -23,6 +24,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { JwtPayload } from '../auth/types/jwt-payload';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
+import { askChatSchema, type AskChatDto } from '../chat/dto/chat.schemas';
 import { AnalysesService } from './analyses.service';
 import {
   createAnalysisSchema,
@@ -117,6 +119,19 @@ export class AnalysesController {
     return this.analysesService.getFlow(user.sub, id);
   }
 
+  @Get(':id/structure')
+  @ApiOperation({
+    summary:
+      'Get hybrid musical structure (intro/verse/hook/bridge/outro heuristic)',
+  })
+  @ApiOkResponse({ description: 'Structure feature payload' })
+  getStructure(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.analysesService.getStructure(user.sub, id);
+  }
+
   @Get(':id/insight')
   @ApiOperation({
     summary: 'Get grounded AI insight (template or optional LLM)',
@@ -127,6 +142,41 @@ export class AnalysesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.analysesService.getInsight(user.sub, id);
+  }
+
+  @Get(':id/chat')
+  @ApiOperation({
+    summary: 'List Ask HIMRA AI messages for this analysis (user thread)',
+  })
+  @ApiOkResponse({ description: 'Chat messages' })
+  listChat(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.analysesService.listChat(user.sub, id);
+  }
+
+  @Post(':id/chat')
+  @ApiOperation({
+    summary: 'Ask a grounded question about this analysis only',
+  })
+  @ApiCreatedResponse({ description: 'User + assistant messages' })
+  askChat(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(askChatSchema)) body: AskChatDto,
+  ) {
+    return this.analysesService.askChat(user.sub, id, body.message);
+  }
+
+  @Delete(':id/chat')
+  @ApiOperation({ summary: 'Clear Ask HIMRA AI thread for this analysis' })
+  @ApiOkResponse({ description: 'Deleted count' })
+  clearChat(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.analysesService.clearChat(user.sub, id);
   }
 
   @Get(':id/audio')

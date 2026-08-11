@@ -10,6 +10,8 @@ import { Queue } from 'bullmq';
 import { NouchiService } from '../nouchi/nouchi.service';
 import { FlowService } from '../flow/flow.service';
 import { InsightService } from '../insight/insight.service';
+import { ChatService } from '../chat/chat.service';
+import { StructureService } from '../structure/structure.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TracksService } from '../tracks/tracks.service';
 import { StorageService } from '../storage/storage.service';
@@ -40,7 +42,9 @@ export class AnalysesService {
     private readonly storage: StorageService,
     private readonly nouchi: NouchiService,
     private readonly flow: FlowService,
+    private readonly structure: StructureService,
     private readonly insight: InsightService,
+    private readonly chat: ChatService,
     @InjectQueue(ANALYSIS_QUEUE) private readonly analysisQueue: Queue,
   ) {}
 
@@ -282,6 +286,18 @@ export class AnalysesService {
     return this.flow.toPayload(feature);
   }
 
+  async getStructure(userId: string, analysisId: string) {
+    const status = await this.getStatus(userId, analysisId);
+    let feature = await this.structure.getForAnalysis(analysisId);
+    if (!feature && status.status === AnalysisStatus.COMPLETED) {
+      feature = await this.structure.analyzeForAnalysis(analysisId);
+    }
+    if (!feature) {
+      throw new NotFoundException('Structure features not ready');
+    }
+    return this.structure.toPayload(feature);
+  }
+
   async getInsight(userId: string, analysisId: string) {
     const status = await this.getStatus(userId, analysisId);
     let insight = await this.insight.getForAnalysis(analysisId);
@@ -305,6 +321,18 @@ export class AnalysesService {
       throw new NotFoundException('Insight not ready');
     }
     return this.insight.toPayload(insight);
+  }
+
+  listChat(userId: string, analysisId: string) {
+    return this.chat.listForUser(userId, analysisId);
+  }
+
+  askChat(userId: string, analysisId: string, message: string) {
+    return this.chat.ask(userId, analysisId, message);
+  }
+
+  clearChat(userId: string, analysisId: string) {
+    return this.chat.clearForUser(userId, analysisId);
   }
 
   async listForUser(userId: string) {

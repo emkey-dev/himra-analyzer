@@ -28,6 +28,11 @@ const envSchema = z.object({
   LLM_API_KEY: z.string().optional().default(''),
   LLM_BASE_URL: z.string().optional().default(''),
   LLM_MODEL: z.string().optional().default(''),
+  AUDIO_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  AUDIO_RETENTION_ENABLED: z
+    .union([z.boolean(), z.string()])
+    .transform((value) => value === true || value === 'true')
+    .default('true'),
 });
 
 export type EnvVars = z.infer<typeof envSchema>;

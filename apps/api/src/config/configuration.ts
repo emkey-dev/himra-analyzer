@@ -34,6 +34,10 @@ export interface AppConfig {
     baseUrl: string;
     model: string;
   };
+  retention: {
+    enabled: boolean;
+    days: number;
+  };
   logLevel: string;
 }
 
@@ -82,6 +86,10 @@ export default (): AppConfig => {
       apiKey: process.env.LLM_API_KEY ?? '',
       baseUrl: process.env.LLM_BASE_URL ?? 'https://api.openai.com/v1',
       model: process.env.LLM_MODEL ?? 'gpt-4o-mini',
+    },
+    retention: {
+      enabled: (process.env.AUDIO_RETENTION_ENABLED ?? 'true') === 'true',
+      days: Number(process.env.AUDIO_RETENTION_DAYS ?? 30),
     },
     logLevel: process.env.LOG_LEVEL ?? 'info',
   };

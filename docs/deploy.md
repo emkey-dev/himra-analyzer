@@ -1,13 +1,14 @@
-# Deploy guide (Phase 11)
+# Deploy guide (Phases 11–12)
 
-## What ships in this phase
+## What ships
 
 - Production Dockerfiles for `api`, `web`, `ai`
 - `docker-compose.prod.yml` for single-host staging smoke
-- AWS topology notes + Terraform skeleton
+- Terraform modules: network, ECR, data (S3 + opt-in RDS/Redis), ECS/ALB (opt-in)
 - GitHub Actions image build/push workflow (manual)
+- API hardening: helmet, throttling, correlation IDs
 
-This is **not** a one-click AWS production rollout yet.
+This is **not** a forced live AWS spend path — costly planes are opt-in.
 
 ## Prerequisites
 
@@ -37,18 +38,27 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 API health: `http://localhost:3000/api/v1/health`  
 Web: `http://localhost:8080`
 
-## AWS rollout order (next)
+## Terraform
+
+```bash
+cd infrastructure/aws/terraform
+terraform init
+terraform plan -var-file=envs/staging.tfvars
+```
+
+Defaults create VPC + ECR + S3 only. See [`docs/observability.md`](observability.md).
+
+## AWS rollout order
 
 1. Remote Terraform state bucket
-2. VPC + private subnets
-3. RDS Postgres 16 + ElastiCache Redis 7
-4. S3 audio bucket + IAM task roles
-5. ECR repositories
-6. ECS Fargate services + ALB
-7. Secrets Manager bindings
-8. Migrations via api task startup (`prisma migrate deploy`)
+2. `terraform apply` baseline (VPC/ECR/S3)
+3. Opt-in RDS/Redis (`create_managed_data=true`)
+4. Push images to ECR
+5. Opt-in ECS/ALB (`create_ecs=true`) with image URIs
+6. Secrets Manager bindings (`create_secrets=true`)
+7. Alarms on ALB 5xx / ECS CPU
 
 ## CI
 
-- PR/push: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
+- PR/push: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (includes `terraform fmt` + `validate`)
 - Manual image publish: [`.github/workflows/deploy-images.yml`](../.github/workflows/deploy-images.yml)

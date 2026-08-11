@@ -81,7 +81,12 @@ Out of MVP: payments, mobile, fine-tuning, full RAG, AWS, marketplace.
 | 9 | Admin lexicon + roles (done) |
 | 10 | Light RAG for insights (done) |
 | 11 | AWS / deploy foundations (done) |
-| 12+ | Full Terraform apply, observability, hardening |
+| 12 | Terraform modules + observability + hardening (done) |
+| 13 | CloudWatch alarms + budget + apply runbook (done) |
+| 14 | Audio retention + Secrets Manager stub + TF CI (done) |
+| 15 | Ask HIMRA AI grounded chat (done) |
+| 16 | Musical structure heuristic (done) |
+| 17+ | Live account apply (manual, owned) / rhymes |
 
 ## 9. Security baseline
 
@@ -90,7 +95,7 @@ Out of MVP: payments, mobile, fine-tuning, full RAG, AWS, marketplace.
 - Upload validation (MIME, size, duration)
 - Signed URLs for audio
 - No stack traces to clients in production
-- Retention policy for audio files (default 30 days)
+- Retention policy for audio files (default 30 days) — soft-delete binary, keep analysis
 
 ## 10. Copyright
 

@@ -11,7 +11,10 @@ import {
 export class RetrievalService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async retrieveForAnalysis(analysisId: string): Promise<RetrievalChunk[]> {
+  async retrieveForAnalysis(
+    analysisId: string,
+    queryOverride?: string,
+  ): Promise<RetrievalChunk[]> {
     const analysis = await this.prisma.analysis.findUnique({
       where: { id: analysisId },
       include: {
@@ -29,6 +32,7 @@ export class RetrievalService {
     }
 
     const queryParts = [
+      queryOverride?.trim() ?? '',
       analysis.transcript?.fullText ?? '',
       ...analysis.languageSegments.map(
         (hit) =>
@@ -36,7 +40,11 @@ export class RetrievalService {
       ),
       analysis.track.title,
     ];
-    const queryText = queryParts.join(' ').trim();
+    const queryText = (
+      queryOverride?.trim()
+        ? [queryOverride.trim(), analysis.track.title].join(' ')
+        : queryParts.join(' ')
+    ).trim();
     if (!queryText) {
       return [];
     }

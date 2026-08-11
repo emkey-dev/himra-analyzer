@@ -5,10 +5,13 @@ import {
   AudioPlayer,
   type AudioPlayerHandle,
 } from '../components/audio/AudioPlayer';
+import { AskPanel } from '../components/analysis/AskPanel';
 import { EnergyTimeline } from '../components/analysis/EnergyTimeline';
 import { FlowPanel } from '../components/analysis/FlowPanel';
 import { InsightPanel } from '../components/analysis/InsightPanel';
+import { LyricsPanel } from '../components/analysis/LyricsPanel';
 import { NouchiPanel } from '../components/analysis/NouchiPanel';
+import { StructurePanel } from '../components/analysis/StructurePanel';
 import { TranscriptPanel } from '../components/analysis/TranscriptPanel';
 import { Button } from '../components/ui/Button';
 import { api } from '../lib/api';
@@ -64,6 +67,12 @@ export function AnalysisPage() {
     enabled: statusQuery.data?.status === 'COMPLETED',
   });
 
+  const structureQuery = useQuery({
+    queryKey: ['analysis-structure', id],
+    queryFn: () => api.getStructure(id),
+    enabled: statusQuery.data?.status === 'COMPLETED',
+  });
+
   const insightQuery = useQuery({
     queryKey: ['analysis-insight', id],
     queryFn: () => api.getInsight(id),
@@ -93,7 +102,7 @@ export function AnalysisPage() {
             {detailQuery.data?.track.artist.name
               ? `${detailQuery.data.track.artist.name} · `
               : null}
-            Grounded insight, Nouchi, flow density, and synced transcript
+            Grounded insight, paroles complètes, Ask AI, structure, Nouchi, flow
           </p>
         </div>
         <Link to="/tracks">
@@ -257,6 +266,20 @@ export function AnalysisPage() {
             )}
           </div>
 
+          <LyricsPanel
+            fullText={transcriptQuery.data?.fullText}
+            language={transcriptQuery.data?.language}
+            model={transcriptQuery.data?.model}
+            loading={transcriptQuery.isLoading}
+            error={
+              transcriptQuery.error instanceof Error
+                ? transcriptQuery.error.message
+                : transcriptQuery.error
+                  ? 'Paroles indisponibles'
+                  : null
+            }
+          />
+
           <InsightPanel
             insight={insightQuery.data}
             loading={insightQuery.isLoading}
@@ -268,6 +291,8 @@ export function AnalysisPage() {
                   : null
             }
           />
+
+          <AskPanel analysisId={id} enabled={status.status === 'COMPLETED'} />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <NouchiPanel
@@ -290,6 +315,19 @@ export function AnalysisPage() {
                   ? flowQuery.error.message
                   : flowQuery.error
                     ? 'Flow unavailable'
+                    : null
+              }
+              currentTime={currentTime}
+              onSeek={seekTo}
+            />
+            <StructurePanel
+              structure={structureQuery.data}
+              loading={structureQuery.isLoading}
+              error={
+                structureQuery.error instanceof Error
+                  ? structureQuery.error.message
+                  : structureQuery.error
+                    ? 'Structure unavailable'
                     : null
               }
               currentTime={currentTime}

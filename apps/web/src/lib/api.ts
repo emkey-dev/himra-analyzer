@@ -6,10 +6,13 @@ import {
   type AnalysisSummary,
   type AudioFeaturesPayload,
   type AuthResponse,
+  type ChatAskResponse,
+  type ChatMessage,
   type FlowPayload,
   type InsightPayload,
   type NouchiLexiconEntry,
   type NouchiSummary,
+  type StructurePayload,
   type TrackSummary,
   type TranscriptPayload,
 } from './types';
@@ -135,8 +138,31 @@ export const api = {
     return request(`/api/v1/analyses/${id}/flow`, {}, true);
   },
 
+  getStructure(id: string): Promise<StructurePayload> {
+    return request(`/api/v1/analyses/${id}/structure`, {}, true);
+  },
+
   getInsight(id: string): Promise<InsightPayload> {
     return request(`/api/v1/analyses/${id}/insight`, {}, true);
+  },
+
+  getChat(id: string): Promise<ChatMessage[]> {
+    return request(`/api/v1/analyses/${id}/chat`, {}, true);
+  },
+
+  askChat(id: string, message: string): Promise<ChatAskResponse> {
+    return request(
+      `/api/v1/analyses/${id}/chat`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ message }),
+      },
+      true,
+    );
+  },
+
+  clearChat(id: string): Promise<{ deleted: number }> {
+    return request(`/api/v1/analyses/${id}/chat`, { method: 'DELETE' }, true);
   },
 
   listNouchiLexicon(params?: {

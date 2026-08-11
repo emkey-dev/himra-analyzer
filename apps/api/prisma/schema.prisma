@@ -55,6 +55,20 @@ enum FlowDensity {
   BURST
 }
 
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+enum StructureLabel {
+  INTRO
+  VERSE
+  HOOK
+  BRIDGE
+  OUTRO
+  UNKNOWN
+}
+
 model User {
   id            String         @id @default(uuid()) @db.Uuid
   email         String         @unique
@@ -66,6 +80,7 @@ model User {
   refreshTokens RefreshToken[]
   tracks        Track[]        @relation("UploadedTracks")
   analyses      Analysis[]     @relation("RequestedAnalyses")
+  chatMessages  AnalysisChatMessage[]
 
   @@map("users")
 }
@@ -169,7 +184,7 @@ model Analysis {
   currentStep     String?
   errorCode       String?
   errorMessage    String?
-  pipelineVersion String           @default("v6-transcription-audio-nouchi-flow-insight-rag")
+  pipelineVersion String           @default("v7-transcription-audio-nouchi-flow-structure-insight-rag")
   startedAt       DateTime?
   completedAt     DateTime?
   createdAt       DateTime         @default(now())
@@ -179,7 +194,9 @@ model Analysis {
   audioFeature      AudioFeature?
   languageSegments  LanguageSegment[]
   flowFeature       FlowFeature?
+  structureFeature  StructureFeature?
   insight           AIInsight?
+  chatMessages      AnalysisChatMessage[]
 
   @@index([trackId])
   @@index([requestedById])
@@ -359,6 +376,43 @@ model FlowSegment {
   @@map("flow_segments")
 }
 
+model StructureFeature {
+  id            String             @id @default(uuid()) @db.Uuid
+  analysisId    String             @unique @db.Uuid
+  analysis      Analysis           @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  segmentCount  Int                @default(0)
+  durationSeconds Float?
+  claimKind     ClaimKind          @default(INTERPRETATION)
+  method        String             @default("heuristic-energy-speech-v1")
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  segments      StructureSegment[]
+
+  @@map("structure_features")
+}
+
+model StructureSegment {
+  id                 String           @id @default(uuid()) @db.Uuid
+  structureFeatureId String           @db.Uuid
+  structureFeature   StructureFeature @relation(fields: [structureFeatureId], references: [id], onDelete: Cascade)
+  analysisId         String           @db.Uuid
+  index              Int
+  start              Float
+  end                Float
+  label              StructureLabel
+  confidence         Float?
+  meanEnergy         Float?
+  speechDensity      Float?
+  claimKind          ClaimKind        @default(INTERPRETATION)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([structureFeatureId, index])
+  @@index([analysisId])
+  @@index([label])
+  @@map("structure_segments")
+}
+
 model AIInsight {
   id               String    @id @default(uuid()) @db.Uuid
   analysisId       String    @unique @db.Uuid
@@ -375,4 +429,25 @@ model AIInsight {
   updatedAt        DateTime  @updatedAt
 
   @@map("ai_insights")
+}
+
+model AnalysisChatMessage {
+  id               String     @id @default(uuid()) @db.Uuid
+  analysisId       String     @db.Uuid
+  analysis         Analysis   @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  userId           String     @db.Uuid
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role             ChatRole
+  content          String     @db.Text
+  claimKind        ClaimKind?
+  retrievalSources Json?
+  model            String?
+  provider         String?
+  promptVersion    String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([analysisId, createdAt])
+  @@index([userId])
+  @@map("analysis_chat_messages")
 }

@@ -6,6 +6,7 @@ import { AiClientService } from '../ai/ai-client.service';
 import { FlowService } from '../flow/flow.service';
 import { InsightService } from '../insight/insight.service';
 import { NouchiService } from '../nouchi/nouchi.service';
+import { StructureService } from '../structure/structure.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ANALYSIS_JOB_ANALYZE,
@@ -23,6 +24,7 @@ export class AnalysisProcessor extends WorkerHost {
     private readonly aiClient: AiClientService,
     private readonly nouchi: NouchiService,
     private readonly flow: FlowService,
+    private readonly structure: StructureService,
     private readonly insight: InsightService,
   ) {
     super();
@@ -96,7 +98,7 @@ export class AnalysisProcessor extends WorkerHost {
         analysis_id: analysisId,
         bucket: audio.bucket,
         object_key: audio.objectKey,
-        language: null,
+        language: 'fr',
       });
 
       await this.prisma.transcript.upsert({
@@ -213,8 +215,20 @@ export class AnalysisProcessor extends WorkerHost {
       );
 
       await this.updateAnalysis(analysisId, {
+        status: AnalysisStatus.LYRICAL_ANALYZING,
+        progress: 92,
+        currentStep: 'structure_analyzing',
+      });
+
+      const structureFeature =
+        await this.structure.analyzeForAnalysis(analysisId);
+      this.logger.log(
+        `Structure segments for ${analysisId}: ${structureFeature.segmentCount}`,
+      );
+
+      await this.updateAnalysis(analysisId, {
         status: AnalysisStatus.THEME_ANALYZING,
-        progress: 94,
+        progress: 95,
         currentStep: 'insight_generating',
       });
 

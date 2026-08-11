@@ -1,3 +1,10 @@
-environment = "staging"
-aws_region  = "us-east-1"
-project     = "himra"
+environment         = "staging"
+aws_region          = "us-east-1"
+project             = "himra"
+create_managed_data = false
+create_ecs          = false
+create_alarms       = false
+create_secrets      = false
+create_budget       = true
+budget_limit_usd    = 50
+# alert_email       = "you@example.com"

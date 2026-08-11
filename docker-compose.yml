@@ -100,6 +100,9 @@ services:
       dockerfile: Dockerfile
     container_name: himra-ai-service
     restart: unless-stopped
+    # Read WHISPER_* from .env file directly (avoids stale shell exports overriding compose ${VAR})
+    env_file:
+      - .env
     environment:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-change_me_internal_service_token}
       S3_ENDPOINT: http://minio:9000
@@ -108,9 +111,12 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-himra_minio_secret_change_me}
       S3_BUCKET: ${S3_BUCKET:-himra-audio}
       S3_FORCE_PATH_STYLE: "true"
-      WHISPER_MODEL: ${WHISPER_MODEL:-tiny}
+      WHISPER_MODEL: small
       WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
       WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      WHISPER_LANGUAGE: fr
+      WHISPER_VAD_FILTER: "false"
+      WHISPER_BEAM_SIZE: "5"
       WORK_DIR: /tmp/himra-ai
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:

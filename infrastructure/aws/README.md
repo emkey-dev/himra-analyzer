@@ -1,25 +1,30 @@
-# AWS infrastructure (Phase 11)
+# AWS infrastructure (Phases 11–14)
 
 ## Target topology
 
 ```
 Users
-  → CloudFront / ALB → ECS Fargate: web (nginx SPA)
-                     → ECS Fargate: api (NestJS + BullMQ worker)
+  → ALB → ECS Fargate: web (nginx SPA)
+       → ECS Fargate: api (NestJS + BullMQ worker)
   api → RDS Postgres
       → ElastiCache Redis
       → S3 (audio)
       → ECS Fargate: ai-service (private only)
+Alerts → SNS email
+Cost   → AWS Budgets
 ```
 
-Rules:
-- Frontend never calls the Python AI service.
-- AI service stays on a private network; auth via `INTERNAL_SERVICE_TOKEN`.
-- Secrets live in AWS Secrets Manager / SSM Parameter Store — not in images.
+## Modules
 
-## Terraform
-
-Skeleton root: [`terraform/`](./terraform/)
+| Module | Path | Default |
+|--------|------|---------|
+| network | `terraform/modules/network` | on |
+| ecr | `terraform/modules/ecr` | on |
+| data | `terraform/modules/data` | S3 on; RDS/Redis gated |
+| ecs | `terraform/modules/ecs` | gated |
+| observability | `terraform/modules/observability` | gated |
+| cost | `terraform/modules/cost` | budget on |
+| secrets | `terraform/modules/secrets` | gated |
 
 ```bash
 cd infrastructure/aws/terraform
@@ -27,26 +32,14 @@ terraform init
 terraform plan -var-file=envs/staging.tfvars
 ```
 
-`plan` currently prints roadmap outputs only (no resources yet).
+## Apply safely
 
-## Container images
+Follow [`docs/aws-apply-runbook.md`](../../docs/aws-apply-runbook.md).
 
-Build from repo root:
+## Containers / CI
 
-```bash
-docker build -f infrastructure/docker/Dockerfile.api -t himra-api:local .
-docker build -f infrastructure/docker/Dockerfile.web --build-arg VITE_API_URL=https://api.example.com -t himra-web:local .
-docker build -f infrastructure/docker/Dockerfile.ai -t himra-ai:local .
-```
+See [`docs/deploy.md`](../../docs/deploy.md) and [`.github/workflows/deploy-images.yml`](../../.github/workflows/deploy-images.yml).
 
-CI workflow [`.github/workflows/deploy-images.yml`](../../.github/workflows/deploy-images.yml) builds and can push to ECR on `workflow_dispatch`.
+## Observability
 
-## Local production smoke
-
-```bash
-cp .env.production.example .env.production
-# Point DATABASE_URL / REDIS_URL / S3_* at real or dockerized deps
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-```
-
-See also [`docs/deploy.md`](../../docs/deploy.md).
+See [`docs/observability.md`](../../docs/observability.md).

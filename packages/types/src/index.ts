@@ -32,6 +32,14 @@ export type NouchiDetectionKind = "DETECTED" | "POTENTIAL" | "UNKNOWN";
 
 export type FlowDensity = "LOW" | "MEDIUM" | "HIGH" | "BURST";
 
+export type StructureLabel =
+  | "INTRO"
+  | "VERSE"
+  | "HOOK"
+  | "BRIDGE"
+  | "OUTRO"
+  | "UNKNOWN";
+
 export type UserRole = "USER" | "EDITOR" | "ADMIN";
 
 export interface AnalysisProgress {
