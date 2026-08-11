@@ -285,7 +285,12 @@ export class AnalysesService {
   async getInsight(userId: string, analysisId: string) {
     const status = await this.getStatus(userId, analysisId);
     let insight = await this.insight.getForAnalysis(analysisId);
-    if (!insight && status.status === AnalysisStatus.COMPLETED) {
+    const needsRagUpgrade =
+      !insight ||
+      insight.promptVersion !== 'insight-v2-rag' ||
+      insight.retrievalSources == null;
+
+    if (needsRagUpgrade && status.status === AnalysisStatus.COMPLETED) {
       const nouchiExisting = await this.nouchi.listForAnalysis(analysisId);
       if (nouchiExisting.length === 0) {
         await this.nouchi.detectForAnalysis(analysisId);

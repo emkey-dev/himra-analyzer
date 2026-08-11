@@ -22,6 +22,7 @@ describe('insight-generator', () => {
     meanWordsPerSecond: null,
     peakWordsPerSecond: null,
     densityDominant: null,
+    retrieval: [],
   };
 
   it('builds a template insight from audio facts', () => {

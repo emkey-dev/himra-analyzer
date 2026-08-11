@@ -199,11 +199,20 @@ export interface InsightClaim {
   evidence?: string;
 }
 
+export interface InsightRetrievalSource {
+  id: string;
+  source: string;
+  title: string;
+  text: string;
+  score: number;
+}
+
 export interface InsightPayload {
   id: string;
   analysisId: string;
   summary: string;
   claims: InsightClaim[];
+  retrievalSources: InsightRetrievalSource[];
   model: string;
   provider: string;
   grounded: boolean;

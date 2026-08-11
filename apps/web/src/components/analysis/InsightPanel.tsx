@@ -24,13 +24,12 @@ export function InsightPanel({ insight, loading, error }: InsightPanelProps) {
         <div>
           <h2 className="font-display text-3xl tracking-wide">Insight</h2>
           <p className="mt-1 text-sm text-[color:var(--color-fog)]">
-            Grounded summary with epistemic labels (FACT / INTERPRETATION /
-            UNCERTAIN)
+            Grounded summary + light RAG sources (lexical retrieval)
           </p>
         </div>
         {insight ? (
           <p className="text-xs uppercase tracking-wide text-[color:var(--color-fog)]">
-            {insight.provider} · {insight.model}
+            {insight.provider} · {insight.model} · {insight.promptVersion}
           </p>
         ) : null}
       </div>
@@ -67,6 +66,34 @@ export function InsightPanel({ insight, loading, error }: InsightPanelProps) {
               </li>
             ))}
           </ul>
+
+          {insight.retrievalSources.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-sm text-[color:var(--color-fog)]">
+                Retrieved context
+              </p>
+              <ul className="space-y-2">
+                {insight.retrievalSources.map((source) => (
+                  <li
+                    key={`${source.source}-${source.id}`}
+                    className="rounded-xl border border-[color:var(--color-line)] px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-white">
+                        {source.title}
+                      </p>
+                      <span className="text-[10px] uppercase tracking-wide text-[color:var(--color-fog)]">
+                        {source.source} · {source.score.toFixed(2)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[color:var(--color-fog)]">
+                      {source.text || '—'}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </>
       ) : null}
     </div>

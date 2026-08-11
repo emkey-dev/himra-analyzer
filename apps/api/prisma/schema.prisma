@@ -169,7 +169,7 @@ model Analysis {
   currentStep     String?
   errorCode       String?
   errorMessage    String?
-  pipelineVersion String           @default("v5-transcription-audio-nouchi-flow-insight")
+  pipelineVersion String           @default("v6-transcription-audio-nouchi-flow-insight-rag")
   startedAt       DateTime?
   completedAt     DateTime?
   createdAt       DateTime         @default(now())
@@ -360,18 +360,19 @@ model FlowSegment {
 }
 
 model AIInsight {
-  id            String    @id @default(uuid()) @db.Uuid
-  analysisId    String    @unique @db.Uuid
-  analysis      Analysis  @relation(fields: [analysisId], references: [id], onDelete: Cascade)
-  summary       String    @db.Text
-  claims        Json
-  model         String
-  provider      String    @default("template")
-  grounded      Boolean   @default(true)
-  claimKind     ClaimKind @default(INTERPRETATION)
-  promptVersion String    @default("insight-v1")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id               String    @id @default(uuid()) @db.Uuid
+  analysisId       String    @unique @db.Uuid
+  analysis         Analysis  @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  summary          String    @db.Text
+  claims           Json
+  retrievalSources Json?
+  model            String
+  provider         String    @default("template")
+  grounded         Boolean   @default(true)
+  claimKind        ClaimKind @default(INTERPRETATION)
+  promptVersion    String    @default("insight-v2-rag")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@map("ai_insights")
 }

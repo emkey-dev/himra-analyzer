@@ -24,11 +24,19 @@ export interface InsightEvidenceBundle {
   meanWordsPerSecond: number | null;
   peakWordsPerSecond: number | null;
   densityDominant: string | null;
+  retrieval: Array<{
+    id: string;
+    source: string;
+    title: string;
+    text: string;
+    score: number;
+  }>;
 }
 
 export interface GeneratedInsight {
   summary: string;
   claims: InsightClaim[];
+  retrievalSources: InsightEvidenceBundle['retrieval'];
   model: string;
   provider: 'template' | 'llm';
   grounded: true;
@@ -126,23 +134,54 @@ export function buildTemplateInsight(
     );
   }
 
+  const lexiconHits = evidence.retrieval.filter(
+    (chunk) => chunk.source === 'nouchi_lexicon',
+  );
+  for (const chunk of lexiconHits.slice(0, 3)) {
+    if (!chunk.text) continue;
+    claims.push({
+      text: `Retrieved lexicon note for “${chunk.title}”: ${chunk.text}.`,
+      kind: 'FACT',
+      evidence: `rag.nouchi_lexicon:${chunk.id}`,
+    });
+  }
+
+  const prior = evidence.retrieval.find(
+    (chunk) => chunk.source === 'prior_insight',
+  );
+  if (prior) {
+    claims.push({
+      text: `Related prior insight context from “${prior.title}” was retrieved for grounding.`,
+      kind: 'INTERPRETATION',
+      evidence: `rag.prior_insight:${prior.id}`,
+    });
+  }
+
+  if (evidence.retrieval.length > 0) {
+    summaryParts.push(
+      `Light RAG retrieved ${evidence.retrieval.length} context chunk(s).`,
+    );
+  }
+
   return {
     summary: summaryParts.join(' '),
     claims,
-    model: 'template-v1',
+    retrievalSources: evidence.retrieval,
+    model: 'template-v2-rag',
     provider: 'template',
     grounded: true,
     claimKind: 'INTERPRETATION',
-    promptVersion: 'insight-v1',
+    promptVersion: 'insight-v2-rag',
   };
 }
 
 export function buildInsightSystemPrompt(): string {
   return [
     'You write a short grounded music-analysis insight for Ivorian rap tracks.',
-    'Use ONLY the provided evidence JSON. Do not invent lyrics, artists facts, or detections.',
+    'Use ONLY the provided evidence JSON and retrieval chunks. Do not invent lyrics or detections.',
     'Return strict JSON: {"summary": string, "claims": [{"text": string, "kind": "FACT"|"INTERPRETATION"|"UNCERTAIN", "evidence"?: string}]}',
     'Keep summary under 60 words. Provide 3-6 claims. Prefer FACT when directly supported.',
+    'When using retrieval, cite evidence as rag.<source>:<id>.',
   ].join(' ');
 }
 
@@ -194,11 +233,12 @@ export function parseLlmInsightJson(
     return {
       summary: parsed.summary.trim(),
       claims,
+      retrievalSources: fallback.retrievalSources,
       model,
       provider: 'llm',
       grounded: true,
       claimKind: 'INTERPRETATION',
-      promptVersion: 'insight-v1',
+      promptVersion: 'insight-v2-rag',
     };
   } catch {
     return fallback;

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ClaimKind, Prisma } from '@prisma/client';
 import type { AppConfig } from '../config/configuration';
 import { PrismaService } from '../prisma/prisma.service';
+import { RetrievalService } from '../rag/retrieval.service';
 import {
   buildInsightSystemPrompt,
   buildTemplateInsight,
@@ -18,6 +19,7 @@ export class InsightService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly retrieval: RetrievalService,
   ) {}
 
   async generateForAnalysis(analysisId: string) {
@@ -32,6 +34,8 @@ export class InsightService {
         analysisId,
         summary: generated.summary,
         claims: generated.claims as unknown as Prisma.InputJsonValue,
+        retrievalSources:
+          generated.retrievalSources as unknown as Prisma.InputJsonValue,
         model: generated.model,
         provider: generated.provider,
         grounded: true,
@@ -50,6 +54,7 @@ export class InsightService {
     analysisId: string;
     summary: string;
     claims: Prisma.JsonValue;
+    retrievalSources: Prisma.JsonValue | null;
     model: string;
     provider: string;
     grounded: boolean;
@@ -63,6 +68,9 @@ export class InsightService {
       analysisId: insight.analysisId,
       summary: insight.summary,
       claims: Array.isArray(insight.claims) ? insight.claims : [],
+      retrievalSources: Array.isArray(insight.retrievalSources)
+        ? insight.retrievalSources
+        : [],
       model: insight.model,
       provider: insight.provider,
       grounded: insight.grounded,
@@ -114,6 +122,8 @@ export class InsightService {
       : analysis.transcript?.segments.map((s) => s.text).join(' ').slice(0, 280) ||
         null;
 
+    const retrieval = await this.retrieval.retrieveForAnalysis(analysisId);
+
     return {
       trackTitle: analysis.track.title,
       artistName: analysis.track.artist.name,
@@ -132,6 +142,7 @@ export class InsightService {
       meanWordsPerSecond: analysis.flowFeature?.meanWordsPerSecond ?? null,
       peakWordsPerSecond: analysis.flowFeature?.peakWordsPerSecond ?? null,
       densityDominant: analysis.flowFeature?.densityDominant ?? null,
+      retrieval,
     };
   }
 
@@ -163,7 +174,12 @@ export class InsightService {
             { role: 'system', content: buildInsightSystemPrompt() },
             {
               role: 'user',
-              content: JSON.stringify({ evidence }),
+              content: JSON.stringify({
+                evidence: {
+                  ...evidence,
+                  retrieval: evidence.retrieval,
+                },
+              }),
             },
           ],
         }),

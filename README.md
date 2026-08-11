@@ -2,8 +2,8 @@
 
 Plateforme web d’analyse musicale orientée rap ivoirien (focus expérimental : **HIMRA**).
 
-> Phase actuelle : **9 — Admin** (lexique Nouchi + rôles).  
-> Phases 0–8 livrées (auth → insight grounded).
+> Phase actuelle : **10 — RAG léger** (retrieval lexical pour insights).  
+> Phases 0–9 livrées (auth → admin lexique).
 
 ## Architecture (aperçu)
 
@@ -89,7 +89,8 @@ scripts/
 | **7** | Flow density heuristics ✅ |
 | **8** | Grounded AI insight ✅ |
 | **9** | Admin lexicon + roles ✅ |
-| 10+ | RAG, AWS |
+| **10** | Light RAG for insights ✅ |
+| 11+ | AWS / production deploy |
 
 ## Développement local
 
@@ -113,7 +114,7 @@ pnpm dev:web
 2. Click **Analyze**
 3. Poll status until `COMPLETED` (Nouchi + Flow + Insight)
 4. Open analysis: waveform, grounded insight, Nouchi, flow, synced transcript
-5. Insight works without `LLM_API_KEY` (template); set LLM_* for optional enrichment
+5. Insight works without `LLM_API_KEY` (template + light RAG); set LLM_* for optional enrichment
 6. Transcript / Nouchi / Flow may be empty on non-vocal DEMO tones
 
 ## Admin (Phase 9)

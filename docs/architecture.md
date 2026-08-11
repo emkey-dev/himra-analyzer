@@ -79,7 +79,8 @@ Out of MVP: payments, mobile, fine-tuning, full RAG, AWS, marketplace.
 | 7 | Flow density heuristics (done) |
 | 8 | Grounded AI insight (done) |
 | 9 | Admin lexicon + roles (done) |
-| 10+ | RAG, AWS |
+| 10 | Light RAG for insights (done) |
+| 11+ | AWS / production deploy |
 
 ## 9. Security baseline
 
